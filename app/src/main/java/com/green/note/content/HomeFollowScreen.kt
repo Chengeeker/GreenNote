@@ -42,7 +42,7 @@ import org.json.JSONObject
 @Composable
 internal fun HomeFollowScreen(api: ContentApi, session: ContentSession, onOpen: (JSONObject) -> Unit, onUser: (String) -> Unit,
     onLink: (String) -> Unit, onGallery: (List<String>, Int, JSONObject?) -> Unit, onLike: (JSONObject) -> Unit,
-    onMore: (JSONObject) -> Unit, onLogin: () -> Unit, official: OfficialHomeFollowState?, local: LocalHomeFollowState?) {
+    onMore: (JSONObject) -> Unit, onLogin: () -> Unit, official: OfficialHomeFollowState?, local: LocalHomeFollowState?, topPadding: androidx.compose.ui.unit.Dp = 0.dp) {
     val preferences = com.green.note.ui.LocalAppPreferences.current
     val bottomInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     // Scaffold already excludes the system inset; a floating bar still overlays the content.
@@ -50,7 +50,7 @@ internal fun HomeFollowScreen(api: ContentApi, session: ContentSession, onOpen: 
         floatingNavigationHeight + floatingNavigationBottom(bottomInset) - bottomInset else 0.dp
     if (session.anonymous) {
         if (local == null) FollowStatus("正在读取关注来源", true)
-        else key(local) { LocalFollowTimeline(api, local, bottom, onOpen, onUser, onLink, onGallery, onLike, onMore) }
+        else key(local) { LocalFollowTimeline(api, local, bottom, topPadding, onOpen, onUser, onLink, onGallery, onLike, onMore) }
     } else if (!session.authenticated) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             MaterialGlyph("person_add_alt_1_rounded", size = 42.dp); Spacer(Modifier.height(12.dp))
@@ -58,7 +58,7 @@ internal fun HomeFollowScreen(api: ContentApi, session: ContentSession, onOpen: 
             Spacer(Modifier.height(6.dp)); Text("未登录时酷安可能返回推荐内容，不能代表你的关注列表。", textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp)); com.green.note.ui.ReviewFilledTonalButton(onClick = onLogin) { Text("登录酷安") }
         }
-    } else if (official != null) key(official) { OfficialFollowTimeline(api, official, bottom, onOpen, onUser, onLink, onGallery, onLike, onMore) }
+    } else if (official != null) key(official) { OfficialFollowTimeline(api, official, bottom, topPadding, onOpen, onUser, onLink, onGallery, onLike, onMore) }
 }
 
 @Composable
@@ -89,7 +89,7 @@ private fun OfficialFollowTimeline(api: ContentApi, state: OfficialHomeFollowSta
     com.green.note.ui.OfficialHomeTheme {
         val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
         ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.fillMaxSize().background(if (dark) Color(0xff101010) else MaterialTheme.colorScheme.surface), failed = state.error != null) {
-            LazyColumn(state = state.scroll, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 2.dp, bottom = bottom)) {
+            LazyColumn(state = state.scroll, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = topPadding + 2.dp, bottom = bottom)) {
                 item("follow-header") { FollowingHeader(api, state.recentCards + state.cards, state.recentFeeds, state.selected, onUser) { type -> scope.launch { state.select(type) } } }
                 items(state.rows, key = { "follow:${it.text("id")}" }) { feed -> FeedRow(api, feed, onOpen = onOpen, onUser = onUser, onLink = onLink, onGallery = onGallery, onLike = onLike, onMore = onMore) }
                 item("follow-footer") {
@@ -158,7 +158,7 @@ private fun LocalFollowTimeline(api: ContentApi, state: LocalHomeFollowState, bo
         if (last == null) Double.MAX_VALUE else ((info.totalItemsCount - last.index - 1) * average + last.offset + last.size - info.viewportEndOffset).coerceAtLeast(0.0) / density
     }.distinctUntilChanged().collect { remaining -> if (state.rows.isNotEmpty() && remaining < 650 && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) state.loadMore() } }
     ReviewRefreshBox(state.loading && state.initialized, { scope.launch { state.refresh() } }, Modifier.fillMaxSize(), failed = state.sourceError != null || state.failed > 0) {
-        LazyColumn(state = state.scroll, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottom)) {
+        LazyColumn(state = state.scroll, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = topPadding, bottom = bottom)) {
             items(state.rows, key = { "local-follow:${it.text("id")}" }) { feed -> FeedRow(api, feed, onOpen = onOpen, onUser = onUser, onLink = onLink, onGallery = onGallery, onLike = onLike, onMore = onMore) }
             item("local-follow-footer") {
                 val waiting = state.loading || !state.initialized && state.sourceError == null

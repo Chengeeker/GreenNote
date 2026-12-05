@@ -392,7 +392,8 @@ fun ContentApp(
     }
     @Composable fun Page(current: JSONObject?) {
     val preferences = LocalAppPreferences.current
-    val isHomeFeed = current == null && selected == 0 && homeChannels.getOrNull(home)?.id !in setOf("topic", "follow")
+    val isHomeFeed = current == null && selected == 0 &&
+        homeChannels.getOrNull(home)?.id?.let { it != "topic" && (it != "follow" || session.authenticated || session.anonymous) } == true
     val readingBars = rememberReadingBars(home, isHomeFeed && !homeManager.showOverlay)
     val headerLayer = rememberGraphicsLayer()
     val headerScene = remember(headerLayer) { ReadingScene(headerLayer) }
@@ -526,7 +527,7 @@ fun ContentApp(
                             key(channel.id, route) {
                                 if (channel.id == "topic") HomeTopicScreen(api, ::openEntity, state = homeTopicState)
                                 else if (channel.id == "follow") HomeFollowScreen(api, session, ::openEntity, onUser, ::openLink,
-                                    onOpenGallery, ::like, { moreRow = it }, onOpenAccount, officialFollow, localFollow)
+                                    onOpenGallery, ::like, { moreRow = it }, onOpenAccount, officialFollow, localFollow, topPadding = feedTop)
                                 else {
                                     val state = homeFeedStates.getOrPut(channel.id) { HomeFeedState(api, channel.id, route, homeHeadlineCache) }
                                     LaunchedEffect(state, route) { state.updateRoute(route) }

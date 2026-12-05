@@ -106,5 +106,9 @@ val verifyRequestSigningAsset by tasks.registering {
         check(valid) { "请求签名素材缺失或无效：请将本机素材放入 app/src/main/assets/coolapk_auth_blob.b64 后重新构建。" }
     }
 }
-tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyRequestSigningAsset) }
+// Keep private request-signing material on the desktop. CI produces an unsigned packaging input.
+val ciUnsignedRelease = providers.gradleProperty("ciUnsignedRelease").orNull == "true"
+if (!ciUnsignedRelease) {
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyRequestSigningAsset) }
+}
 

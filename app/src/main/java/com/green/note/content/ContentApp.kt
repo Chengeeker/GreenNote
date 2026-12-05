@@ -30,6 +30,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.green.note.ui.MaterialGlyph
 import com.green.note.ui.GlassBackdropHost
+import com.green.note.ui.ReadingScene
+import com.green.note.ui.rememberReadingBars
+import com.green.note.ui.readingScroll
+import com.green.note.ui.readingSlide
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import com.green.note.ui.LocalAppPreferences
 import com.green.note.ui.ActivePage
 import com.green.note.ui.StackedRoutes
@@ -385,6 +391,11 @@ fun ContentApp(
         if (index == 2) { val denied = publishMenuDenied(session); if (denied == null) publishPicker = true else notice(denied) } else selected = index
     }
     @Composable fun Page(current: JSONObject?) {
+    val preferences = LocalAppPreferences.current
+    val isHomeFeed = current == null && selected == 0 && homeChannels.getOrNull(home)?.id !in setOf("topic", "follow")
+    val readingBars = rememberReadingBars(home, isHomeFeed && !homeManager.showOverlay)
+    val headerLayer = rememberGraphicsLayer()
+    val headerScene = remember(headerLayer) { ReadingScene(headerLayer) }
     val todayPage = current?.text("type") == "list" && (current.text("title").trim().startsWith("今日酷安") || Uri.parse(current.text("route")).path in setOf("/v6/main/headline", "/main/headline"))
     val edgeTop = current?.text("type") in setOf("event", "user", "topic", "apk", "product")
     val ownsToolbar = current?.text("type") in setOf("search", "searchresults", "publish", "blacklist", "browser", "activity_document", "topic", "home_destination", "product_selector", "user", "apk", "product", "community", "community_library", "messages", "sessions", "chat", "market", "feed", "relations", "appmanager", "collections", "event", "account_topics") || current?.text("id") == "rating"
@@ -403,10 +414,12 @@ fun ContentApp(
             else -> ScaffoldDefaults.contentWindowInsets
         },
         snackbarHost = { com.green.note.ui.AppToastSink(snackbar) },
-        bottomBar = { if (current == null && !floatingNav) bottomBar(selected, selectNav) },
+        bottomBar = { if (current == null && !floatingNav) Box(Modifier.readingSlide(readingBars, top = false)) { bottomBar(selected, selectNav) } },
         topBar = {
             com.green.note.ui.ReviewToolbarIcons {
-            if (!edgeTop) Column(Modifier.background(com.green.note.ui.LocalScaffoldColor.current).statusBarsPadding().contentToolbarBorder(current == null && selected !in setOf(0, 4))) {
+            val color = com.green.note.ui.LocalScaffoldColor.current
+            val header = if (readingBars != null) headerScene.header(color, preferences.liquidGlassNavBar, preferences.translucentNavigationGlass) else Modifier.background(color)
+            if (!edgeTop) Column(Modifier.readingSlide(readingBars, top = true).then(header).statusBarsPadding().contentToolbarBorder(current == null && selected !in setOf(0, 4))) {
                 if (current == null) {
                     // Flutter's 48dp menu target expands the 38dp preferred bottom;
                     // AppBar keeps its 90dp total and constrains the toolbar to 42dp.
@@ -459,7 +472,11 @@ fun ContentApp(
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        val direction = LocalLayoutDirection.current
+        val feedTop = if (readingBars != null) padding.calculateTopPadding() else 0.dp
+        val bodyPadding = if (readingBars == null) padding else PaddingValues(start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction), bottom = padding.calculateBottomPadding())
+        val body = Modifier.fillMaxSize().padding(bodyPadding).consumeWindowInsets(padding).readingScroll(readingBars)
+        Box(if (readingBars != null) headerScene.record(body) else body) {
             val onUser: (String) -> Unit = { push("user", "个人主页", it) }
             val renderList: @Composable (String, ContentRequest, Boolean) -> Unit = { key, request, isHome ->
                 val sorting = sortRoutes[key]
@@ -513,7 +530,7 @@ fun ContentApp(
                                 else {
                                     val state = homeFeedStates.getOrPut(channel.id) { HomeFeedState(api, channel.id, route, homeHeadlineCache) }
                                     LaunchedEffect(state, route) { state.updateRoute(route) }
-                                    HomeFeedScreen(api, state, ::openEntity, onUser, ::openLink, onOpenGallery, ::like, { moreRow = it })
+                                    HomeFeedScreen(api, state, ::openEntity, onUser, ::openLink, onOpenGallery, ::like, { moreRow = it }, topPadding = feedTop)
                                 }
                             }
                         }
@@ -587,7 +604,7 @@ fun ContentApp(
         }
     }
     }, overlay = {
-        if (current == null && floatingNav) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { bottomBar(selected, selectNav) }
+        if (current == null && floatingNav) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Box(Modifier.readingSlide(readingBars, top = false)) { bottomBar(selected, selectNav) } }
     })
     }
     // Do not compose the previous account's detail or modal while the clearing effect is pending.
@@ -652,3 +669,4 @@ internal fun moveCommentFeedSeeds(entities: MutableMap<String, JSONObject>, prev
     val previous = entities.filterKeys { it.startsWith(prefix) }
     previous.forEach { (key, value) -> entities["feed:$owner:${key.removePrefix(prefix)}"] = value; entities.remove(key) }
 }
+

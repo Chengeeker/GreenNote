@@ -3,6 +3,12 @@ package com.green.note.content
 import com.green.note.ui.ReviewText as Text
 
 import com.green.note.ui.rememberReviewScrollState
+import com.green.note.ui.ReadingScene
+import com.green.note.ui.rememberReadingBars
+import com.green.note.ui.readingScroll
+import com.green.note.ui.readingSlide
+import com.green.note.ui.LocalAppPreferences
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.green.note.ui.tapClickable as clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -190,8 +196,13 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
     val scheme = MaterialTheme.colorScheme
     val background = if (trade == null) com.green.note.ui.LocalScaffoldColor.current
         else if (scheme.surface.red + scheme.surface.green + scheme.surface.blue < 1.5f) androidx.compose.ui.graphics.Color(0xFF1C1C1C) else scheme.surface
-    Column(Modifier.fillMaxSize().background(background)) {
-        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) {
+    val readingBars = rememberReadingBars(id, true)
+    val headerLayer = rememberGraphicsLayer()
+    val scene = remember(headerLayer) { ReadingScene(headerLayer) }
+    val preferences = LocalAppPreferences.current
+    val header: @Composable () -> Unit = {
+        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).readingSlide(readingBars, top = true)
+            .then(scene.header(background, preferences.liquidGlassNavBar, preferences.translucentNavigationGlass)).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) {
             ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp))
             val row = feed; val author = row?.text("uid").orEmpty(); val info = row?.optJSONObject("userInfo") ?: row
             Row(Modifier.weight(1f).clickable(enabled = author.isNotEmpty()) { onUser(author) }, verticalAlignment = Alignment.CenterVertically) {
@@ -206,8 +217,11 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
                 com.green.note.ui.ReviewPopupMenuItem(text = { Text("查看主页") }, leadingIcon = { com.green.note.ui.MaterialGlyph("person_outline_rounded", size = 20.dp) }, onClick = { menu = false; if (author.isNotEmpty()) onUser(author) })
             } }; Spacer(Modifier.width(4.dp))
         }
-        ContentList(api, replies, { replyTo = it }, onUser, onLink, onGallery, onLike, onMore, Modifier.weight(1f),
-                scroll = scroll, selectable = true, contentPadding = PaddingValues(bottom = 84.dp), initialBodyAnchor = initialReplyId.isNotEmpty() && (targetReply != null || targetFailure != null),
+    }
+    Box(Modifier.fillMaxSize().background(background)) {
+        ContentList(api, replies, { replyTo = it }, onUser, onLink, onGallery, onLike, onMore,
+                scene.record(Modifier.fillMaxSize().readingScroll(readingBars)),
+                scroll = scroll, selectable = true, contentPadding = PaddingValues(top = 52.dp, bottom = 84.dp), initialBodyAnchor = initialReplyId.isNotEmpty() && (targetReply != null || targetFailure != null),
                 bodyAnchorIndex = commentsIndex + 1,
                 lazyItemCount = commentsIndex,
                 refreshAction = { attempt++ }, endText = if (emptyHotPage && fallbackReplies.isNotEmpty()) "已显示原帖附带的部分评论" else "已经到底了", loadInitially = false, commentErrors = true,
@@ -270,6 +284,7 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
                     else -> FeedRow(api, articleLead ?: row, true, onOpen, onUser, onLink, onGallery, onLike, onMore)
                 }
             }
+        header()
     }
     }, overlay = {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -357,4 +372,5 @@ internal fun EntityDetailScreen(api: ContentApi, type: String, id: String, onLin
         } ?: if (error != null) { Text(error!!); com.green.note.ui.ReviewTextButton(onClick = { revision++ }) { Text("重试") } } else com.green.note.ui.ReviewCircularProgress()
     }
 }
+
 

@@ -35,7 +35,7 @@ internal fun homeScrollMetrics(firstIndex: Int, lastIndex: Int, firstOffset: Flo
 
 @Composable
 internal fun HomeFeedScreen(api: ContentApi, state: HomeFeedState, onOpen: (JSONObject) -> Unit, onUser: (String) -> Unit,
-    onLink: (String) -> Unit, onGallery: (List<String>, Int, JSONObject?) -> Unit, onLike: (JSONObject) -> Unit, onMore: (JSONObject) -> Unit) {
+    onLink: (String) -> Unit, onGallery: (List<String>, Int, JSONObject?) -> Unit, onLike: (JSONObject) -> Unit, onMore: (JSONObject) -> Unit, topPadding: androidx.compose.ui.unit.Dp = 0.dp) {
     val scope = rememberCoroutineScope(); val lifecycle = LocalLifecycleOwner.current.lifecycle
     val density = LocalDensity.current
     val preferences = LocalAppPreferences.current
@@ -67,12 +67,14 @@ internal fun HomeFeedScreen(api: ContentApi, state: HomeFeedState, onOpen: (JSON
         }
     } }
     if (state.rows.isEmpty() && state.cards.isEmpty()) {
-        if (state.busy || !state.initialized) HomeFeedSkeleton()
-        else HomeFeedError(state.error ?: "酷安暂时没有返回动态", Modifier.fillMaxSize()) { scope.launch { state.load(true) } }
+        Box(Modifier.fillMaxSize().padding(top = topPadding)) {
+            if (state.busy || !state.initialized) HomeFeedSkeleton()
+            else HomeFeedError(state.error ?: "酷安暂时没有返回动态", Modifier.fillMaxSize()) { scope.launch { state.load(true) } }
+        }
         return
     }
     ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.fillMaxSize(), failed = state.error != null) {
-        LazyColumn(state = state.scroll, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 2.dp, bottom = bottom)) {
+        LazyColumn(state = state.scroll, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = topPadding + 2.dp, bottom = bottom)) {
             if (state.channelId in setOf("headline", "hot", "tutorial", "video") || state.cards.isNotEmpty()) item("home-header") {
                 HomeFeedHeader(api, state.channelId, state.cards, state.activeIndex, { item, index -> scope.launch { state.select(item, index) } }, onOpen)
             }
@@ -123,3 +125,4 @@ internal fun HomeFeedSkeleton() {
         }
     }
 }
+

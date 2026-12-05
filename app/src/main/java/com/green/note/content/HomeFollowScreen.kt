@@ -62,7 +62,7 @@ internal fun HomeFollowScreen(api: ContentApi, session: ContentSession, onOpen: 
 }
 
 @Composable
-private fun OfficialFollowTimeline(api: ContentApi, state: OfficialHomeFollowState, bottom: androidx.compose.ui.unit.Dp,
+private fun OfficialFollowTimeline(api: ContentApi, state: OfficialHomeFollowState, bottom: androidx.compose.ui.unit.Dp, topPadding: androidx.compose.ui.unit.Dp,
     onOpen: (JSONObject) -> Unit, onUser: (String) -> Unit, onLink: (String) -> Unit,
     onGallery: (List<String>, Int, JSONObject?) -> Unit, onLike: (JSONObject) -> Unit, onMore: (JSONObject) -> Unit) {
     val scope = rememberCoroutineScope(); val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -142,7 +142,7 @@ private fun FollowingHeader(api: ContentApi, cards: List<JSONObject>, feeds: Lis
 }
 
 @Composable
-private fun LocalFollowTimeline(api: ContentApi, state: LocalHomeFollowState, bottom: androidx.compose.ui.unit.Dp,
+private fun LocalFollowTimeline(api: ContentApi, state: LocalHomeFollowState, bottom: androidx.compose.ui.unit.Dp, topPadding: androidx.compose.ui.unit.Dp,
     onOpen: (JSONObject) -> Unit, onUser: (String) -> Unit, onLink: (String) -> Unit,
     onGallery: (List<String>, Int, JSONObject?) -> Unit, onLike: (JSONObject) -> Unit, onMore: (JSONObject) -> Unit) {
     val scope = rememberCoroutineScope(); val lifecycle = LocalLifecycleOwner.current.lifecycle

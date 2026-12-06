@@ -23,10 +23,12 @@ data class AppPreferences(
     val imageSavePathType: Int = 0,
     val videoSavePathType: Int = 0,
     val translucentNavigationGlass: Boolean = false,
+    val feedImmersion: Boolean = false,
 ) {
     fun asMap(): Map<String, Any> = linkedMapOf(
         "themeMode" to themeMode, "dynamicColor" to dynamicColor, "themeSeedArgb" to themeSeedArgb,
         "enableHaptics" to haptics, "floatingNavBar" to floatingNavBar, "liquidGlassNavBar" to liquidGlassNavBar, "translucentNavigationGlass" to translucentNavigationGlass,
+        "feedImmersion" to feedImmersion,
         "pureBlackDark" to pureBlackDark, "useCustomFontWeight" to useCustomFontWeight,
         "customFontWeightDelta" to customFontWeightDelta, "fontScale" to fontScale,
         "autoClearCacheThresholdMb" to autoClearCacheThresholdMb,

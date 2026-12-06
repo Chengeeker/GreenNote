@@ -196,7 +196,8 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
     val scheme = MaterialTheme.colorScheme
     val background = if (trade == null) com.green.note.ui.LocalScaffoldColor.current
         else if (scheme.surface.red + scheme.surface.green + scheme.surface.blue < 1.5f) androidx.compose.ui.graphics.Color(0xFF1C1C1C) else scheme.surface
-    val readingBars = rememberReadingBars(id, true)
+    val preferences = LocalAppPreferences.current
+    val readingBars = rememberReadingBars(id, preferences.feedImmersion)
     val headerLayer = rememberGraphicsLayer()
     val scene = remember(headerLayer) { ReadingScene(headerLayer) }
     val preferences = LocalAppPreferences.current

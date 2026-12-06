@@ -98,6 +98,10 @@ fun PersonalizationScreen(preferences: AppPreferences, onChange: ((AppPreference
             if (enabled && preferences.liquidGlassNavBar) com.green.note.ui.NavigationGlassChoice(preferences.translucentNavigationGlass, hapticsEnabled = preferences.haptics) { value -> onChange { it.copy(translucentNavigationGlass = value) } }
         }
         Spacer(Modifier.height(16.dp))
+        AppearanceSection("手势与动效") {
+            SwitchRow("时间线沉浸模式", preferences.feedImmersion, { value -> onChange { it.copy(feedImmersion = value) } }, icon = "swipe_rounded", enabled = enabled)
+        }
+        Spacer(Modifier.height(16.dp))
         AppearanceSection("触感与震动") {
             SwitchRow("触感与震动反馈", preferences.haptics, { value -> onChange { it.copy(haptics = value) } }, icon = "vibration_rounded", enabled = enabled)
         }

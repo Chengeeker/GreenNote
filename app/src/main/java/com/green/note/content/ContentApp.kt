@@ -394,7 +394,7 @@ fun ContentApp(
     val preferences = LocalAppPreferences.current
     val isHomeFeed = current == null && selected == 0 &&
         homeChannels.getOrNull(home)?.id?.let { it != "topic" && (it != "follow" || session.authenticated || session.anonymous) } == true
-    val readingBars = rememberReadingBars(home, isHomeFeed && !homeManager.showOverlay)
+    val readingBars = rememberReadingBars(home, preferences.feedImmersion && isHomeFeed && !homeManager.showOverlay)
     val headerLayer = rememberGraphicsLayer()
     val headerScene = remember(headerLayer) { ReadingScene(headerLayer) }
     val todayPage = current?.text("type") == "list" && (current.text("title").trim().startsWith("今日酷安") || Uri.parse(current.text("route")).path in setOf("/v6/main/headline", "/main/headline"))

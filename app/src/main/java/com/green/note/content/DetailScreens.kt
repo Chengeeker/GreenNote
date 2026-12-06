@@ -200,7 +200,6 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
     val readingBars = rememberReadingBars(id, preferences.feedImmersion)
     val headerLayer = rememberGraphicsLayer()
     val scene = remember(headerLayer) { ReadingScene(headerLayer) }
-    val preferences = LocalAppPreferences.current
     val header: @Composable () -> Unit = {
         ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).readingSlide(readingBars, top = true)
             .then(scene.header(background, preferences.liquidGlassNavBar, preferences.translucentNavigationGlass)).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) {

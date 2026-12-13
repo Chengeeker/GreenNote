@@ -163,7 +163,6 @@ fun ContentApp(
         // Consume successful same-code imports too; a later unrelated owner change must clear normally.
         handledCommentImport = commentRecovery?.revision ?: 0
     }
-    var moreRow by remember { mutableStateOf<JSONObject?>(null) }
     var publishPicker by remember { mutableStateOf(false) }
     fun push(type: String, title: String = "", id: String = "", route: String = "") {
         if (route.length > 8192 || id.length > 1024 || title.length > 1024) { snackbar.showSnackbar("页面参数过长"); return }
@@ -391,6 +390,7 @@ fun ContentApp(
         if (index == 2) { val denied = publishMenuDenied(session); if (denied == null) publishPicker = true else notice(denied) } else selected = index
     }
     @Composable fun Page(current: JSONObject?) {
+        var moreRow by remember { mutableStateOf<JSONObject?>(null) }
     val preferences = LocalAppPreferences.current
     val isHomeFeed = current == null && selected == 0 &&
         homeChannels.getOrNull(home)?.id?.let { it != "topic" && (it != "follow" || session.authenticated || session.anonymous) } == true
@@ -606,6 +606,8 @@ fun ContentApp(
     }
     }, overlay = {
         if (current == null && floatingNav) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Box(Modifier.readingSlide(readingBars, top = false)) { bottomBar(selected, selectNav) } }
+        moreRow?.let { row -> FeedMoreSheet(api, row, session, onDismiss = { moreRow = null }, onLogin = onOpenAccount,
+            onForward = { moreRow = null; push("publish", "转发动态", "forward:${row.text("id")}") }, onLink = ::openLink) }
     })
     }
     // Do not compose the previous account's detail or modal while the clearing effect is pending.
@@ -620,8 +622,6 @@ fun ContentApp(
     if (publishPicker) com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { publishPicker = false }, containerColor = androidx.compose.ui.graphics.Color.Transparent, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
         PublishPicker(onDismiss = { publishPicker = false }) { title, type -> publishPicker = false; push("publish", title, type) }
     }
-    moreRow?.let { row -> FeedMoreSheet(api, row, session, onDismiss = { moreRow = null }, onLogin = onOpenAccount,
-        onForward = { moreRow = null; push("publish", "转发动态", "forward:${row.text("id")}") }, onLink = ::openLink) }
 }
 
 @Composable

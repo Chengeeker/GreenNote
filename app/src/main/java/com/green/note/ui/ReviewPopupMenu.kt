@@ -38,7 +38,8 @@ private val LocalPopupFrame=staticCompositionLocalOf<PopupFrame?>{null}
 @Composable
 fun ReviewPopupMenu(expanded:Boolean,onDismissRequest:()->Unit,modifier:Modifier=Modifier,
     offset:DpOffset=DpOffset.Zero,shape:Shape=RoundedCornerShape(4.dp),containerColor:Color=MaterialTheme.colorScheme.surfaceContainer,
-    tonalElevation:Dp=0.dp,shadowElevation:Dp=3.dp,properties:PopupProperties=PopupProperties(focusable=true),content:@Composable ColumnScope.()->Unit) {
+    tonalElevation:Dp=0.dp,shadowElevation:Dp=3.dp,properties:PopupProperties=PopupProperties(focusable=true),
+    postMenu:Boolean=false,content:@Composable ColumnScope.()->Unit) {
     val transition=remember{Animatable(0f)}
     LaunchedEffect(expanded){
         val target=if(expanded)1f else 0f
@@ -46,6 +47,7 @@ fun ReviewPopupMenu(expanded:Boolean,onDismissRequest:()->Unit,modifier:Modifier
         if(transition.value!=target)transition.animateTo(target,tween(300,easing=LinearEasing))
     }
     if(!reviewWindowVisible()||(!expanded&&!transition.isRunning&&transition.value==0f))return
+    val glass = if (postMenu) feedMenuGlass(shape) else null
     val frame=remember{PopupFrame()}
     frame.progress={popupRouteProgress(transition.value,expanded)};frame.enabled=expanded
     val density=LocalDensity.current
@@ -65,8 +67,10 @@ fun ReviewPopupMenu(expanded:Boolean,onDismissRequest:()->Unit,modifier:Modifier
     }}
     Popup(position,onDismissRequest=onDismissRequest,properties=properties) {
         CompositionLocalProvider(LocalPopupFrame provides frame) {
-            Surface(modifier.stopWindowScrollOnPress().graphicsLayer{alpha=popupInterval(frame.progress(),0f,1f/3f)},shape=shape,color=containerColor,
-                tonalElevation=tonalElevation,shadowElevation=shadowElevation) {
+            Surface(modifier.stopWindowScrollOnPress().graphicsLayer{alpha=popupInterval(frame.progress(),0f,1f/3f)}.then(glass ?: Modifier),
+                shape=shape,color=if (glass == null) containerColor else Color.Transparent,
+                tonalElevation=if (glass == null) tonalElevation else 0.dp,
+                shadowElevation=if (glass == null) shadowElevation else 0.dp) {
                 Layout(content={Column(Modifier.verticalScroll(rememberReviewScrollState()).padding(vertical=8.dp),content=content)}) { measurables,constraints ->
                     val child=measurables.single()
                     val maxWidth=min((280*this.density).roundToInt(),constraints.maxWidth).coerceAtLeast(0)

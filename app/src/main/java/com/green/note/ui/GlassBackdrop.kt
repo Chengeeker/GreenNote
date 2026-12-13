@@ -54,6 +54,8 @@ internal class GlassBackdropState(val layer: GraphicsLayer) {
     val changed = Channel<Unit>(Channel.CONFLATED)
     val regions = mutableStateListOf<BackdropRegion>()
     var origin = Offset.Zero
+    var coordinates: androidx.compose.ui.layout.LayoutCoordinates? = null
+    var menuReaders by mutableIntStateOf(0)
     var size = IntSize.Zero
     var contentRevision by mutableIntStateOf(0)
         private set
@@ -116,9 +118,9 @@ fun GlassBackdropHost(modifier: Modifier = Modifier, sourceKey: Any? = null, con
     }
     CompositionLocalProvider(LocalGlassBackdrop provides state) {
         Box(modifier) {
-            val recording = state.gpuReader || state.regions.isNotEmpty()
+            val recording = state.gpuReader || state.regions.isNotEmpty() || state.menuReaders > 0
             Box(Modifier.then(if (recording) Modifier.graphicsLayer().nestedScroll(scrollObserver) else Modifier)
-                .onGloballyPositioned { if(state.origin!=it.positionInRoot() || state.size!=it.size) { state.origin = it.positionInRoot(); state.size = it.size; state.request() } }
+                .onGloballyPositioned { state.coordinates = it; if(state.origin!=it.positionInRoot() || state.size!=it.size) { state.origin = it.positionInRoot(); state.size = it.size; state.request() } }
                 .drawWithCache {
                     // A new tab or a child image may update its own RenderNode without repainting this host.
                     visibleSource.value

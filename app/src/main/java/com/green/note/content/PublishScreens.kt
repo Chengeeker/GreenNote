@@ -163,27 +163,35 @@ internal fun FeedMoreSheet(api: ContentApi, row: JSONObject, session: ContentSes
             Spacer(Modifier.height(8.dp)); Text(label, fontSize = 12.sp, lineHeight = 14.4.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = if (dark) Color.White.copy(alpha = .75f) else Color(0xFF555555))
         }
     }
-    if (menuVisible) com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, containerColor = if (dark) Color(0xFF1E1E1E) else Color.White, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.navigationBarsPadding()) {
-            Spacer(Modifier.height(10.dp)); Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(if (dark) Color.White.copy(alpha = .2f) else Color.Black.copy(alpha = .15f))); Spacer(Modifier.height(18.dp))
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Circle(if (favorited) "已收藏" else "收藏", if (favorited) "star_rounded" else "star_outline_rounded", false, color = if (favorited) Color(0xFFFFC107) else null, longClick = { menuVisible = false; val denied = collectionPickerDenied(session); if (denied == null) collectionsOpen = true else notice(denied) }, action = ::toggle)
-                Circle("屏蔽", "visibility_off_outlined", false) { notice("此入口尚未接入对应服务") }
-                Circle("举报", "crisis_alert_outlined", false) { notice("此入口尚未接入对应服务") }
+    if (menuVisible) {
+        val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+        com.green.note.ui.PostMenuSheet(
+            onDismissRequest = { if (!busy) onDismiss() },
+            glass = com.green.note.ui.feedMenuGlass(shape),
+            shape = shape,
+            solid = if (dark) Color(0xFF1E1E1E) else Color.White,
+        ) {
+            Column(Modifier.navigationBarsPadding()) {
+                Spacer(Modifier.height(10.dp)); Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(if (dark) Color.White.copy(alpha = .2f) else Color.Black.copy(alpha = .15f))); Spacer(Modifier.height(18.dp))
+                Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Circle(if (favorited) "已收藏" else "收藏", if (favorited) "star_rounded" else "star_outline_rounded", false, color = if (favorited) Color(0xFFFFC107) else null, longClick = { menuVisible = false; val denied = collectionPickerDenied(session); if (denied == null) collectionsOpen = true else notice(denied) }, action = ::toggle)
+                    Circle("屏蔽", "visibility_off_outlined", false) { notice("此入口尚未接入对应服务") }
+                    Circle("举报", "crisis_alert_outlined", false) { notice("此入口尚未接入对应服务") }
+                }
+                Spacer(Modifier.height(22.dp)); Row(Modifier.padding(horizontal = 20.dp)) { Circle("推荐上头条", "military_tech_outlined", true, 26) { notice("此入口尚未接入对应服务") } }
+                Spacer(Modifier.height(22.dp)); Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Circle("动态", "edit_note_rounded", true, 26) { menuVisible = false; forward = true }
+                    Circle("私信", "mail_outline_rounded", true) { notice("请在消息列表中选择要分享的好友") }
+                    Circle("生成分享图", "image_outlined", true) { notice("此入口尚未接入对应服务") }
+                    Circle("看看号", "podcasts_outlined", true) { notice("此入口尚未接入对应服务") }
+                    Circle("微信", "chat_bubble_rounded", true) { copy("已复制动态链接，可前往微信粘贴分享") }
+                    Circle("朋友圈", "motion_photos_on_outlined", true) { copy("已复制动态链接，可前往朋友圈粘贴分享") }
+                    Circle("QQ", "forum_outlined", true) { copy("已复制动态链接，可前往QQ粘贴分享") }
+                    Circle("复制链接", "link_rounded", true) { copy("动态链接已复制到剪贴板") }
+                    Circle("更多", "more_horiz_rounded", true) { copy("已复制动态链接") }
+                }
+                Spacer(Modifier.height(24.dp)); Box(Modifier.fillMaxWidth().height(50.dp).clickable(enabled = !busy, onClick = onDismiss), contentAlignment = Alignment.Center) { Text("取消", color = foreground, fontSize = 16.sp) }; Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(22.dp)); Row(Modifier.padding(horizontal = 20.dp)) { Circle("推荐上头条", "military_tech_outlined", true, 26) { notice("此入口尚未接入对应服务") } }
-            Spacer(Modifier.height(22.dp)); Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Circle("动态", "edit_note_rounded", true, 26) { menuVisible = false; forward = true }
-                Circle("私信", "mail_outline_rounded", true) { notice("请在消息列表中选择要分享的好友") }
-                Circle("生成分享图", "image_outlined", true) { notice("此入口尚未接入对应服务") }
-                Circle("看看号", "podcasts_outlined", true) { notice("此入口尚未接入对应服务") }
-                Circle("微信", "chat_bubble_rounded", true) { copy("已复制动态链接，可前往微信粘贴分享") }
-                Circle("朋友圈", "motion_photos_on_outlined", true) { copy("已复制动态链接，可前往朋友圈粘贴分享") }
-                Circle("QQ", "forum_outlined", true) { copy("已复制动态链接，可前往QQ粘贴分享") }
-                Circle("复制链接", "link_rounded", true) { copy("动态链接已复制到剪贴板") }
-                Circle("更多", "more_horiz_rounded", true) { copy("已复制动态链接") }
-            }
-            Spacer(Modifier.height(24.dp)); Box(Modifier.fillMaxWidth().height(50.dp).clickable(enabled = !busy, onClick = onDismiss), contentAlignment = Alignment.Center) { Text("取消", color = foreground, fontSize = 16.sp) }; Spacer(Modifier.height(8.dp))
         }
     }
     if (collectionsOpen) CollectionPicker(api, row, onDismiss = onDismiss, onSaved = { favorited = it; collectionsOpen = false; onDismiss() })

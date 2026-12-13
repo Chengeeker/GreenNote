@@ -142,13 +142,13 @@ class SettingsHapticInteractionTest {
         var selected by mutableStateOf(false)
         var writes = 0
         compose.setContent { Host { NavigationGlassChoice(selected) { selected = it; writes++ } } }
-        tap("底栏玻璃样式")
+        tap("液态玻璃样式")
         assertEquals(1, pulses.size)
         tap("经典玻璃")
         assertTrue(selected)
         assertEquals(1, writes)
         assertEquals(2, pulses.size)
-        tap("底栏玻璃样式")
+        tap("液态玻璃样式")
         tap("取消")
         assertEquals(4, pulses.size)
         assertEquals(1, writes)

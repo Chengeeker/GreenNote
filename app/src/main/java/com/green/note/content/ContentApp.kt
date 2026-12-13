@@ -606,6 +606,9 @@ fun ContentApp(
     }
     }, overlay = {
         if (current == null && floatingNav) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Box(Modifier.readingSlide(readingBars, top = false)) { bottomBar(selected, selectNav) } }
+        if (current == null && publishPicker) {
+            PublishPicker(onDismiss = { publishPicker = false }) { title, type -> publishPicker = false; push("publish", title, type) }
+        }
         moreRow?.let { row -> FeedMoreSheet(api, row, session, onDismiss = { moreRow = null }, onLogin = onOpenAccount,
             onForward = { moreRow = null; push("publish", "转发动态", "forward:${row.text("id")}") }, onLink = ::openLink) }
     })
@@ -618,9 +621,6 @@ fun ContentApp(
             StackedRoutes(stack, ::back, Modifier.fillMaxSize()) { route -> Page(remember(route) { JSONObject(route) }) }
             if (topicProgress || detailProgress) com.green.note.ui.ReviewLinearProgress(Modifier.fillMaxWidth().height(2.dp).align(Alignment.TopCenter))
         }
-    }
-    if (publishPicker) com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { publishPicker = false }, containerColor = androidx.compose.ui.graphics.Color.Transparent, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
-        PublishPicker(onDismiss = { publishPicker = false }) { title, type -> publishPicker = false; push("publish", title, type) }
     }
 }
 

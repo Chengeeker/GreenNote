@@ -396,7 +396,7 @@ internal fun AccountOverview(api: ContentApi, session: ContentSession, state: Ac
         }
         Spacer(Modifier.height(16.dp))
     }
-    if (more) com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { more = false }) {
+    if (more) com.green.note.ui.PostMenuSheet(onDismissRequest = { more = false }) {
         listOf(Triple("万物清单", "view_list_outlined", "/v6/user/productAlbumList"), Triple("我的看看号", "view_list_outlined", "/v6/user/dyhFollowList"), Triple("我的应用集", "view_list_outlined", "/v6/user/albumList"), Triple("设置", "settings_outlined", "settings"), Triple("我的关注", "people_outline_rounded", "follows"), Triple("我的粉丝", "person_add_alt_1_rounded", "fans")).forEach { (title, icon, path) -> ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), headlineContent = { Text(title) }, leadingContent = { MaterialGlyph(icon) }, modifier = Modifier.clickable { more = false; when(path) { "settings" -> settings(); "follows" -> follows(); "fans" -> fans(); else -> onList(title, "$path?uid=${session.uid}") } }) }
         if (session.anonymous) ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), headlineContent = { Text("编辑本地匿名资料") }, leadingContent = { MaterialGlyph("edit_outlined") }, modifier = Modifier.clickable { more = false; onAccountAction("local_profile") })
         if (session.anonymous && session.uid.isNotEmpty()) ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent), headlineContent = { Text("取消公开主页身份") }, leadingContent = { MaterialGlyph("cloud_off_outlined") }, modifier = Modifier.clickable { more = false; onAccountAction("clear_public_identity") })

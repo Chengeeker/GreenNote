@@ -102,7 +102,7 @@ internal fun AlbumCreateScreen(api: ContentApi, initialRank: Boolean, session: C
             }
             if (!ranked) com.green.note.ui.ReviewButton(iconPadding = true, onClick = { sourceLevel = 1 }, enabled = !busy && entries.size < 100, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 38.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xff009f91), contentColor = Color.White), contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)) { MaterialGlyph("add_box_outlined", size = 20.dp); com.green.note.ui.ReviewButtonIconGap(); Text("添加产品", fontSize = 18.sp, fontWeight = FontWeight.Normal) }
         }
-        sourceLevel?.let { level -> com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { sourceLevel = null }) {
+        sourceLevel?.let { level -> com.green.note.ui.PostMenuSheet(onDismissRequest = { sourceLevel = null }) {
             listOf("devices" to "从数码库选择产品", "edit_outlined" to "自定义产品").forEachIndexed { index, (icon, label) -> Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { sourceLevel = null; if (index == 0) pickerLevel = level else { editIndex = null; customLevel = level } }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) { MaterialGlyph(icon); Spacer(Modifier.width(16.dp)); Text(label, fontSize = 16.sp) } }
         } }
         customLevel?.let { level -> key(editIndex, level) {

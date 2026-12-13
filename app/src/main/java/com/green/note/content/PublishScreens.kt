@@ -56,28 +56,34 @@ private val publishTypes = listOf(
     PublishType("投票", "vote", "how_to_vote_rounded", 0xFFE11D48, 0xFFF84F75),
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PublishPicker(onDismiss: () -> Unit, onSelected: (String, String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.red + colors.surface.green + colors.surface.blue < 1.5f
     val background = if (dark) Color(0xFF202023) else Color.White
-    Column(Modifier.fillMaxWidth().background(background, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).navigationBarsPadding().padding(start = 16.dp, top = 26.dp, end = 16.dp, bottom = 12.dp)) {
-        publishTypes.chunked(4).forEachIndexed { index, row ->
-        if (index != 0) Spacer(Modifier.height(22.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-            row.forEach { type -> Column(Modifier.clickable { onSelected(type.label, type.type) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Box {
-                    Box(Modifier.size(56.dp).dropShadow(RoundedCornerShape(17.dp), Shadow(radius = 10.dp, color = Color(type.start).copy(alpha = .35f), offset = DpOffset(0.dp, 4.dp))).clip(RoundedCornerShape(17.dp)).background(Brush.linearGradient(listOf(Color(type.start), Color(type.end)))), contentAlignment = Alignment.Center) {
-                        MaterialGlyph(type.icon, size = 28.dp, color = Color.White)
+    com.green.note.ui.PostMenuSheet(
+        onDismissRequest = onDismiss, containerColor = background,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, top = 26.dp, end = 16.dp, bottom = 12.dp)) {
+            publishTypes.chunked(4).forEachIndexed { index, row ->
+            if (index != 0) Spacer(Modifier.height(22.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                row.forEach { type -> Column(Modifier.clickable { onSelected(type.label, type.type) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box {
+                        Box(Modifier.size(56.dp).dropShadow(RoundedCornerShape(17.dp), Shadow(radius = 10.dp, color = Color(type.start).copy(alpha = .35f), offset = DpOffset(0.dp, 4.dp))).clip(RoundedCornerShape(17.dp)).background(Brush.linearGradient(listOf(Color(type.start), Color(type.end)))), contentAlignment = Alignment.Center) {
+                            MaterialGlyph(type.icon, size = 28.dp, color = Color.White)
+                        }
+                        if (type.badge) Text("NEW", Modifier.align(Alignment.TopEnd).offset(6.dp, (-5).dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFEF4444)).then(Modifier.border(1.5.dp, background, RoundedCornerShape(8.dp))).padding(horizontal = 6.5.dp, vertical = 3.dp), fontSize = 8.5.sp, lineHeight = 9.35.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
-                    if (type.badge) Text("NEW", Modifier.align(Alignment.TopEnd).offset(6.dp, (-5).dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFEF4444)).then(Modifier.border(1.5.dp, background, RoundedCornerShape(8.dp))).padding(horizontal = 6.5.dp, vertical = 3.dp), fontSize = 8.5.sp, lineHeight = 9.35.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                }
-                Spacer(Modifier.height(8.dp)); Text(type.label, fontSize = 13.5.sp, fontWeight = FontWeight.Normal, color = if (dark) Color(0xFFE2E2E6) else Color(0xFF333333))
+                    Spacer(Modifier.height(8.dp)); Text(type.label, fontSize = 13.5.sp, fontWeight = FontWeight.Normal, color = if (dark) Color(0xFFE2E2E6) else Color(0xFF333333))
+                } }
             } }
-        } }
-        Spacer(Modifier.height(26.dp))
-        Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(if (dark) Color(0xFF2E2E32) else Color(0xFFF1F1F3)).clickable(onClick = onDismiss), contentAlignment = Alignment.Center) { Text("取消", fontSize = 15.5.sp, fontWeight = FontWeight.Medium, color = if (dark) Color(0xFFCCCCCC) else Color(0xFF444444)) }
-        Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(26.dp))
+            Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(if (dark) Color(0xFF2E2E32) else Color(0xFFF1F1F3)).clickable(onClick = onDismiss), contentAlignment = Alignment.Center) { Text("取消", fontSize = 15.5.sp, fontWeight = FontWeight.Medium, color = if (dark) Color(0xFFCCCCCC) else Color(0xFF444444)) }
+            Spacer(Modifier.height(4.dp))
+        }
     }
 }
 
@@ -167,12 +173,11 @@ internal fun FeedMoreSheet(api: ContentApi, row: JSONObject, session: ContentSes
         val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
         com.green.note.ui.PostMenuSheet(
             onDismissRequest = { if (!busy) onDismiss() },
-            glass = com.green.note.ui.feedMenuGlass(shape),
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             shape = shape,
-            solid = if (dark) Color(0xFF1E1E1E) else Color.White,
+            containerColor = if (dark) Color(0xFF1E1E1E) else Color.White,
         ) {
             Column(Modifier.navigationBarsPadding()) {
-                Spacer(Modifier.height(10.dp)); Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(if (dark) Color.White.copy(alpha = .2f) else Color.Black.copy(alpha = .15f))); Spacer(Modifier.height(18.dp))
                 Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     Circle(if (favorited) "已收藏" else "收藏", if (favorited) "star_rounded" else "star_outline_rounded", false, color = if (favorited) Color(0xFFFFC107) else null, longClick = { menuVisible = false; val denied = collectionPickerDenied(session); if (denied == null) collectionsOpen = true else notice(denied) }, action = ::toggle)
                     Circle("屏蔽", "visibility_off_outlined", false) { notice("此入口尚未接入对应服务") }
@@ -217,7 +222,7 @@ internal fun CollectionPicker(api: ContentApi, feed: JSONObject, onDismiss: () -
         catch (failure: Exception) { error = failure.message }
     }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden })
-    com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { if (!saving) onDismiss() }, sheetState = sheet, dragHandle = null) {
+    com.green.note.ui.PostMenuSheet(onDismissRequest = { if (!saving) onDismiss() }, sheetState = sheet, dragHandle = null, scrollContent = false) {
         Column(Modifier.fillMaxWidth().height(with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * .65f).toDp() }).navigationBarsPadding()) {
             Text("选择收藏夹", Modifier.padding(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 12.dp), style = MaterialTheme.typography.titleLarge)
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {

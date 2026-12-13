@@ -300,18 +300,21 @@ private fun ReplyThread(api: ContentApi, root: JSONObject, onUser: (String) -> U
     // The sheet owns a separate window. Hide it while the import route is open, retaining its rows.
     if (importing) return
     com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = close, containerColor = Color.Transparent) {
-        Surface(shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.height(with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * .64f).toDp() })) {
-            val dark = MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f
-            Row(Modifier.fillMaxWidth().height(64.dp).background(if (dark) Color(0xFF1E1E1E) else MaterialTheme.colorScheme.surfaceContainerLow), verticalAlignment = Alignment.CenterVertically) {
-                com.green.note.ui.ReviewIconButton(onClick = close) { MaterialGlyph("close_rounded", size = 28.dp, contentDescription = "关闭回复") }; Text("回复(${root.text("replyRowsMore", "replynum").ifEmpty { "0" }})", Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                com.green.note.ui.ReviewTextButton(onClick = onCloseAll) { Text("查看原动态") }; Spacer(Modifier.width(8.dp))
+        // Reply rows are in a separate window. Its own host records only while a popup is visible.
+        com.green.note.ui.GlassBackdropHost(content = {
+            Surface(shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(Modifier.height(with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * .64f).toDp() })) {
+                    val dark = MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f
+                    Row(Modifier.fillMaxWidth().height(64.dp).background(if (dark) Color(0xFF1E1E1E) else MaterialTheme.colorScheme.surfaceContainerLow), verticalAlignment = Alignment.CenterVertically) {
+                        com.green.note.ui.ReviewIconButton(onClick = close) { MaterialGlyph("close_rounded", size = 28.dp, contentDescription = "关闭回复") }; Text("回复(${root.text("replyRowsMore", "replynum").ifEmpty { "0" }})", Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        com.green.note.ui.ReviewTextButton(onClick = onCloseAll) { Text("查看原动态") }; Spacer(Modifier.width(8.dp))
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
+                    ContentList(api, state, {}, onUser, onLink, onGallery, {}, {}, commentErrors = true, loadInitially = false, itemContent = { row -> ReplyRow(api, row, onUser, onLink, onGallery, authorUid = authorUid, onReplyRequest = onReplyRequest, onDeleteRequest = onDeleteRequest, onCloseAllThreads = onCloseAll) }, header = {
+                        Surface(color = if (dark) Color(0xFF2A2A2A) else MaterialTheme.colorScheme.surfaceContainerHigh) { ReplyRow(api, root, onUser, onLink, onGallery, nested = true, authorUid = authorUid, onReplyRequest = onReplyRequest, onDeleteRequest = onDeleteRequest, onCloseAllThreads = onCloseAll) }
+                    })
+                }
             }
-            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
-            ContentList(api, state, {}, onUser, onLink, onGallery, {}, {}, commentErrors = true, loadInitially = false, itemContent = { row -> ReplyRow(api, row, onUser, onLink, onGallery, authorUid = authorUid, onReplyRequest = onReplyRequest, onDeleteRequest = onDeleteRequest, onCloseAllThreads = onCloseAll) }, header = {
-                Surface(color = if (dark) Color(0xFF2A2A2A) else MaterialTheme.colorScheme.surfaceContainerHigh) { ReplyRow(api, root, onUser, onLink, onGallery, nested = true, authorUid = authorUid, onReplyRequest = onReplyRequest, onDeleteRequest = onDeleteRequest, onCloseAllThreads = onCloseAll) }
-            })
-        }
-    }
+        }, overlay = {})
     }
 }

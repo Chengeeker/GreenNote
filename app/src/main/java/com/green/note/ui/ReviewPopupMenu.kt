@@ -37,9 +37,9 @@ private val LocalPopupFrame=staticCompositionLocalOf<PopupFrame?>{null}
 /** Flutter PopupMenu defaults and route animation; distinct from DropdownButton's selection popup. */
 @Composable
 fun ReviewPopupMenu(expanded:Boolean,onDismissRequest:()->Unit,modifier:Modifier=Modifier,
-    offset:DpOffset=DpOffset.Zero,shape:Shape=RoundedCornerShape(4.dp),containerColor:Color=MaterialTheme.colorScheme.surfaceContainer,
+    offset:DpOffset=DpOffset.Zero,shape:Shape?=null,containerColor:Color=MaterialTheme.colorScheme.surfaceContainer,
     tonalElevation:Dp=0.dp,shadowElevation:Dp=3.dp,properties:PopupProperties=PopupProperties(focusable=true),
-    postMenu:Boolean=false,content:@Composable ColumnScope.()->Unit) {
+    content:@Composable ColumnScope.()->Unit) {
     val transition=remember{Animatable(0f)}
     LaunchedEffect(expanded){
         val target=if(expanded)1f else 0f
@@ -47,7 +47,10 @@ fun ReviewPopupMenu(expanded:Boolean,onDismissRequest:()->Unit,modifier:Modifier
         if(transition.value!=target)transition.animateTo(target,tween(300,easing=LinearEasing))
     }
     if(!reviewWindowVisible()||(!expanded&&!transition.isRunning&&transition.value==0f))return
-    val glass = if (postMenu) feedMenuGlass(shape) else null
+    // Subscribe only for the lifetime of this popup, including the closing animation.
+    val glassShape = shape ?: RoundedCornerShape(12.dp)
+    val glass = feedMenuGlass(glassShape, containerColor)
+    val surfaceShape = if (glass != null) glassShape else shape ?: RoundedCornerShape(4.dp)
     val frame=remember{PopupFrame()}
     frame.progress={popupRouteProgress(transition.value,expanded)};frame.enabled=expanded
     val density=LocalDensity.current
@@ -68,7 +71,7 @@ fun ReviewPopupMenu(expanded:Boolean,onDismissRequest:()->Unit,modifier:Modifier
     Popup(position,onDismissRequest=onDismissRequest,properties=properties) {
         CompositionLocalProvider(LocalPopupFrame provides frame) {
             Surface(modifier.stopWindowScrollOnPress().graphicsLayer{alpha=popupInterval(frame.progress(),0f,1f/3f)}.then(glass ?: Modifier),
-                shape=shape,color=if (glass == null) containerColor else Color.Transparent,
+                shape=surfaceShape,color=if (glass == null) containerColor else Color.Transparent,
                 tonalElevation=if (glass == null) tonalElevation else 0.dp,
                 shadowElevation=if (glass == null) shadowElevation else 0.dp) {
                 Layout(content={Column(Modifier.verticalScroll(rememberReviewScrollState()).padding(vertical=8.dp),content=content)}) { measurables,constraints ->

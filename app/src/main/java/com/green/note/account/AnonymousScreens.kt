@@ -207,6 +207,7 @@ fun AnonymousAccountsScreen(repository: AccountRepository, requestPublic: suspen
         catch (failure: Exception) { error = failure.message ?: "操作失败，请重试" }
         finally { busy = false }
     } }
+    com.green.note.ui.GlassBackdropHost(content = {
     ReviewPage("匿名账户管理", onBack, topPadding = 8.dp, bottomPadding = 24.dp, actions = {
             com.green.note.ui.ReviewIconButton(onClick = { name = "匿名账户${profiles.size + 1}"; uid = ""; create = true }, enabled = !busy) { MaterialGlyph("add_rounded", contentDescription = "新建匿名账户") }
     }) {
@@ -252,6 +253,7 @@ fun AnonymousAccountsScreen(repository: AccountRepository, requestPublic: suspen
         Spacer(Modifier.height(12.dp))
         com.green.note.ui.ReviewFilledTonalButton(iconPadding = true, onClick = { name = "匿名账户${profiles.size + 1}"; uid = ""; create = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { MaterialGlyph("add_rounded"); com.green.note.ui.ReviewButtonIconGap(); Text("新建匿名账户") }
     }
+    }, overlay = {})
     if (create) com.green.note.ui.ReviewAlertDialog(onDismissRequest = { if (!busy) create = false }, title = { Text("新建匿名账户") }, text = {
         Column {
             AccountTextField(name, { name = communityTextLimit(it, 40).text }, enabled = !busy, label = "账户名称", placeholder = "例如：匿名账户1、刷机测试", supportingText = { Text("${communityTextLimit(name, Int.MAX_VALUE).characters}/40", Modifier.fillMaxWidth(), textAlign = TextAlign.End) })

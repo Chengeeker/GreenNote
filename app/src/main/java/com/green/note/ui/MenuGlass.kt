@@ -3,7 +3,6 @@ package com.green.note.ui
 import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.collapse
@@ -44,12 +43,13 @@ import kotlinx.coroutines.withContext
 private class PostMenuSource(
     val layer: GraphicsLayer,
     val background: Color,
+    val screenOrigin: Offset?,
     val host: () -> LayoutCoordinates?,
 ) : KyantBackdrop {
     override val isCoordinatesDependent = true
 
     fun offset(menu: LayoutCoordinates?): Offset {
-        val page = host()?.takeIf { it.isAttached }?.positionOnScreen() ?: return Offset.Unspecified
+        val page = screenOrigin ?: host()?.takeIf { it.isAttached }?.positionOnScreen() ?: return Offset.Unspecified
         val window = menu?.takeIf { it.isAttached }?.positionOnScreen() ?: return Offset.Unspecified
         return if (page.isSpecified && window.isSpecified) page - window else Offset.Unspecified
     }
@@ -70,13 +70,15 @@ internal fun postMenuGlass(
     shape: Shape,
     layer: GraphicsLayer?,
     translucent: Boolean,
+    surface: Color = MaterialTheme.colorScheme.surface,
+    screenOrigin: Offset? = null,
     host: () -> LayoutCoordinates?,
 ): Modifier? {
     if (layer == null) return null
     val colors = MaterialTheme.colorScheme
     val currentHost by rememberUpdatedState(host)
-    val source = remember(layer, colors.background) { PostMenuSource(layer, colors.background) { currentHost() } }
-    val tint = (if (colors.surface.luminance() < .5f) Color.Black else Color.White)
+    val source = remember(layer, colors.background, screenOrigin) { PostMenuSource(layer, colors.background, screenOrigin) { currentHost() } }
+    val tint = (if (surface.luminance() < .5f) Color.Black else Color.White)
         .copy(alpha = if (translucent) .56f else .76f)
     val radius = if (translucent) 6.dp else 2.dp
     if (Build.VERSION.SDK_INT < 33) return Modifier.clip(shape).composed {
@@ -188,60 +190,74 @@ private fun blurMenuPixels(pixels: IntArray, width: Int, height: Int, radius: In
 @Composable
 internal fun PostMenuSheet(
     onDismissRequest: () -> Unit,
-    glass: Modifier?,
-    shape: RoundedCornerShape,
-    solid: Color,
+    shape: RoundedCornerShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    containerColor: Color = reviewSheetSurface(),
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    sheetState: SheetState = rememberModalBottomSheetState(),
+    sheetMaxWidth: Dp = 640.dp,
+    dragHandle: (@Composable () -> Unit)? = { ReviewSheetDragHandle() },
+    // A picker with its own list or scroll container needs bounded height.
+    scrollContent: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!reviewWindowVisible()) return
+    val glass = feedMenuGlass(shape, containerColor)
     if (glass == null) {
-        ReviewModalBottomSheet(onDismissRequest, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            shape = shape, containerColor = solid, content = content)
+        ReviewModalBottomSheet(onDismissRequest, sheetState = sheetState, sheetMaxWidth = sheetMaxWidth,
+            shape = shape, containerColor = containerColor, contentColor = contentColor,
+            dragHandle = dragHandle, content = content)
         return
     }
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     fun close() {
         scope.launch {
-            sheet.hide()
-            if (!sheet.isVisible) onDismissRequest()
+            sheetState.hide()
+            if (!sheetState.isVisible) onDismissRequest()
         }
     }
     ModalBottomSheet(
-        onDismissRequest = onDismissRequest, sheetState = sheet, shape = shape,
+        onDismissRequest = onDismissRequest, sheetState = sheetState, sheetMaxWidth = sheetMaxWidth, shape = shape,
         modifier = Modifier.stopWindowScrollOnPress(), scrimColor = Color.Black.copy(alpha = .54f),
-        containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
+        containerColor = Color.Transparent, contentColor = contentColor,
         dragHandle = null, contentWindowInsets = { WindowInsets(0) },
     ) {
         // The outer modifier precedes the slide offset. Keep material, handle and rows together.
         Column(glass.fillMaxWidth().windowInsetsPadding(BottomSheetDefaults.windowInsets)) {
-            val partial = sheet.currentValue == SheetValue.PartiallyExpanded
-            Box(
-                Modifier.align(Alignment.CenterHorizontally)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() }, indication = null,
-                        onClickLabel = if (partial) "展开菜单" else "关闭菜单",
-                    ) { if (partial) scope.launch { sheet.expand() } else close() }
-                    .semantics {
-                        dismiss { close(); true }
-                        if (partial) expand { scope.launch { sheet.expand() }; true }
-                        else if (sheet.hasPartiallyExpandedState) collapse { scope.launch { sheet.partialExpand() }; true }
-                    }.minimumInteractiveComponentSize(),
-                contentAlignment = Alignment.Center,
-            ) { ReviewSheetDragHandle() }
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), content = content)
+            if (dragHandle != null) {
+                val partial = sheetState.currentValue == SheetValue.PartiallyExpanded
+                Box(
+                    Modifier.align(Alignment.CenterHorizontally)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() }, indication = null,
+                            onClickLabel = if (partial) "展开菜单" else "关闭菜单",
+                        ) { if (partial) scope.launch { sheetState.expand() } else close() }
+                        .semantics {
+                            dismiss { close(); true }
+                            if (partial) expand { scope.launch { sheetState.expand() }; true }
+                            else if (sheetState.hasPartiallyExpandedState) collapse { scope.launch { sheetState.partialExpand() }; true }
+                        }.minimumInteractiveComponentSize(),
+                    contentAlignment = Alignment.Center,
+                ) { dragHandle() }
+            }
+            if (scrollContent) Column(Modifier.fillMaxWidth().verticalScroll(rememberReviewScrollState()), content = content)
+            else content()
         }
     }
 }
 
 @Composable
-internal fun feedMenuGlass(shape: Shape): Modifier? {
+internal fun feedMenuGlass(shape: Shape, surface: Color): Modifier? {
     val preferences = LocalAppPreferences.current
     if (!preferences.liquidGlassNavBar) return null
     val page = LocalGlassBackdrop.current ?: return null
+    // A browser may also be embedded in the activity channel. Never replay its RenderNode.
+    if (page.browserCount > 0) {
+        val snapshot = rememberBrowserMenuSnapshot(true) ?: return null
+        return postMenuGlass(shape, snapshot.layer, preferences.translucentNavigationGlass, surface, snapshot.screenOrigin) { null }
+    }
     DisposableEffect(page) {
         page.menuReaders++
         onDispose { page.menuReaders-- }
     }
-    return postMenuGlass(shape, page.layer, preferences.translucentNavigationGlass) { page.coordinates }
+    return postMenuGlass(shape, page.layer, preferences.translucentNavigationGlass, surface) { page.coordinates }
 }

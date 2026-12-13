@@ -110,6 +110,12 @@ internal fun activityThemeScript(dark: Boolean): String = """
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 internal fun BrowserScreen(initialUrl: String, onBack: () -> Unit, showToolbar: Boolean = true, activityDocument: Boolean = false, onNavigate: (String) -> Unit = {}) {
+    // Include embedded web pages when choosing a safe source for menus on this page.
+    val page = com.green.note.ui.LocalGlassBackdrop.current
+    DisposableEffect(page) {
+        if (page != null) page.browserCount++
+        onDispose { if (page != null) page.browserCount-- }
+    }
     val context = LocalContext.current
     var url by remember(initialUrl) { mutableStateOf(initialUrl) }
     var title by remember(initialUrl) { mutableStateOf(if (activityDocument) "活动详情" else "") }

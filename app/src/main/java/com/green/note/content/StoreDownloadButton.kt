@@ -33,7 +33,7 @@ import com.green.note.ui.MaterialGlyph
 import com.green.note.ui.ReviewButton
 import com.green.note.ui.ReviewButtonIconGap
 import com.green.note.ui.ReviewLinearProgress
-import com.green.note.ui.ReviewModalBottomSheet
+import com.green.note.ui.PostMenuSheet
 import com.green.note.ui.ReviewText as Text
 import com.green.note.ui.ReviewTextButton
 import com.green.note.ui.tapClickable
@@ -121,7 +121,7 @@ internal fun NativeAppDownload(api: ContentApi, data: JSONObject, modifier: Modi
         }
     }
     if (!open) return
-    ReviewModalBottomSheet(onDismissRequest = { if (!busy) open = false }, sheetMaxWidth = 560.dp,
+    PostMenuSheet(scrollContent = false, onDismissRequest = { if (!busy) open = false }, sheetMaxWidth = 560.dp,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
             Text("下载应用", style = MaterialTheme.typography.headlineSmall)

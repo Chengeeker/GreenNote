@@ -1110,7 +1110,7 @@ internal fun NativeProductSelector(api: ContentApi, onBack: () -> Unit, onSelect
         val groups = configuration?.filters.orEmpty().filter { only.isEmpty() || it.text("id") == only }
         val filtersScroll = rememberScrollState()
         com.green.note.ui.ReviewScrollActivity(filtersScroll)
-        com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { filterGroup = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        com.green.note.ui.PostMenuSheet(scrollContent = false, onDismissRequest = { filterGroup = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.fillMaxWidth().height(with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() * .75f })) {
                 Text(if (only.isEmpty()) "筛选机型" else groups.firstOrNull()?.text("title").orEmpty(), Modifier.align(Alignment.CenterHorizontally).padding(12.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Column(Modifier.weight(1f).verticalScroll(filtersScroll).padding(horizontal = 16.dp)) { groups.forEach { group ->
@@ -1272,7 +1272,7 @@ private fun NativeProductComparison(api: ContentApi, initial: JSONObject, onBack
             }
         }
     }
-    picker?.let { product -> com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { picker = null }, containerColor = Color(0xff1e1e22), contentColor = Color.White, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)) {
+    picker?.let { product -> com.green.note.ui.PostMenuSheet(onDismissRequest = { picker = null }, containerColor = Color(0xff1e1e22), contentColor = Color.White, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)) {
         Text("选择 ${product.detail.text("title")} 配置版本", Modifier.padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 8.dp), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         HorizontalDivider(color = Color.White.copy(alpha = .12f))
         product.detail.optJSONArray("configRows").objects().forEach { config ->

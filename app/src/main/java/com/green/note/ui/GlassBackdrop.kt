@@ -56,6 +56,7 @@ internal class GlassBackdropState(val layer: GraphicsLayer) {
     var origin = Offset.Zero
     var coordinates: androidx.compose.ui.layout.LayoutCoordinates? = null
     var menuReaders by mutableIntStateOf(0)
+    var browserCount by mutableIntStateOf(0)
     var size = IntSize.Zero
     var contentRevision by mutableIntStateOf(0)
         private set

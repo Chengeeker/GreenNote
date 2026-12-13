@@ -233,8 +233,8 @@ private fun CommunityDetailContent(api: ContentApi, kind: String, id: String, on
             }) else null, loadInitially = kind != "question", header = { Header() })
         }
     }
-    if (menu) com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { menu = false }) { Column(Modifier.padding(16.dp)) { Actions(includeRefresh = true) } }
-    if (removeItem != null) com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { if (requests["remove"] != true) removeItem = null }) { com.green.note.ui.ReviewFilledTonalButton(iconPadding = true, onClick = { confirmRemove = true }, enabled = !confirmRemove && requests["remove"] != true, modifier = Modifier.padding(16.dp)) { com.green.note.ui.MaterialGlyph(if (confirmRemove || requests["remove"] == true) "hourglass_empty" else "remove_circle_outline"); com.green.note.ui.ReviewButtonIconGap(); Text(if (confirmRemove || requests["remove"] == true) "处理中…" else "移出收藏单") } }
+    if (menu) com.green.note.ui.PostMenuSheet(onDismissRequest = { menu = false }) { Column(Modifier.padding(16.dp)) { Actions(includeRefresh = true) } }
+    if (removeItem != null) com.green.note.ui.PostMenuSheet(onDismissRequest = { if (requests["remove"] != true) removeItem = null }) { com.green.note.ui.ReviewFilledTonalButton(iconPadding = true, onClick = { confirmRemove = true }, enabled = !confirmRemove && requests["remove"] != true, modifier = Modifier.padding(16.dp)) { com.green.note.ui.MaterialGlyph(if (confirmRemove || requests["remove"] == true) "hourglass_empty" else "remove_circle_outline"); com.green.note.ui.ReviewButtonIconGap(); Text(if (confirmRemove || requests["remove"] == true) "处理中…" else "移出收藏单") } }
     if (confirmRemove) com.green.note.ui.ReviewAlertDialog(appDialog = true, onDismissRequest = { confirmRemove = false }, title = { Text("移出收藏单？") }, text = { Text("此内容将从当前收藏单移除。") }, dismissButton = { com.green.note.ui.ReviewTextButton(onClick = { confirmRemove = false }) { Text("取消") } }, confirmButton = { com.green.note.ui.ReviewButton(onClick = {
         val itemId = removeItem?.text("itemId", "item_id").orEmpty()
         confirmRemove = false

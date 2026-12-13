@@ -1,5 +1,6 @@
 package com.green.note.ui
 
+import com.green.note.settings.AppPreferences
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.activity.ComponentActivity
@@ -10,11 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -33,6 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-mdpi", application = android.app.Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@OptIn(ExperimentalMaterial3Api::class)
 class PostMenuGlassTest {
     private val activity = Robolectric.buildActivity(ComponentActivity::class.java)
     @get:Rule val compose = AndroidComposeTestRule(TestRule { test, _ -> test }) { activity.get() }
@@ -68,43 +65,59 @@ class PostMenuGlassTest {
         } finally { image.recycle() }
     }
 
-    @Test fun sheetPaintsRowsAndReceiveTouchesAcrossStyleChanges() {
+    @Test fun sheetPaintsRowsAndReceiveTouchesAcrossStyleChanges() = verifyMenu(sheet = true)
+    @Test fun listPopupUsesPageOnlyWhileVisibleAndReopensWithBothStyles() = verifyMenu(sheet = false)
+
+    private fun verifyMenu(sheet: Boolean) {
         activity.setup()
         var visible by mutableStateOf(false)
-        var clear by mutableStateOf(true)
-        var enabled by mutableStateOf(true)
+        var style by mutableIntStateOf(1)
+        lateinit var page: GlassBackdropState
         var taps = 0
         compose.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                val layer = rememberGraphicsLayer()
-                var host by remember { mutableStateOf<LayoutCoordinates?>(null) }
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().onGloballyPositioned { host = it }.drawWithContent {
-                        layer.record { this@drawWithContent.drawContent() }
-                        drawLayer(layer)
-                    }.background(androidx.compose.ui.graphics.Color(0xFF18365C)))
-                    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-                    val glass = postMenuGlass(shape, layer.takeIf { enabled }, clear) { host }
-                    fun close() { visible = false }
-                    fun choose() { taps++; close() }
-                    if (visible) PostMenuSheet(::close, glass, shape, MaterialTheme.colorScheme.surface) {
-                        Text("Copy text", Modifier.fillMaxWidth().clickable { choose() }.padding(16.dp))
-                        Text("Copy link", Modifier.fillMaxWidth().padding(16.dp))
-                    }
+                val preferences = AppPreferences(
+                    floatingNavBar = false, liquidGlassNavBar = style != 0, translucentNavigationGlass = style == 1,
+                )
+                fun close() { visible = false }
+                fun choose() { taps++; close() }
+                CompositionLocalProvider(LocalAppPreferences provides preferences) {
+                    GlassBackdropHost(Modifier.fillMaxSize(), content = {
+                        val source = checkNotNull(LocalGlassBackdrop.current)
+                        SideEffect { page = source }
+                        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF18365C))) {
+                            if (!sheet) Box(Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(48.dp)) {
+                                ReviewPopupMenu(visible, ::close) {
+                                    ReviewPopupMenuItem(text = { Text("Copy text") }, onClick = ::choose)
+                                    ReviewPopupMenuItem(text = { Text("Copy link") }, onClick = ::close)
+                                }
+                            }
+                        }
+                    }, overlay = {
+                        if (visible && sheet) PostMenuSheet(::close,
+                            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                        ) {
+                            Text("Copy text", Modifier.fillMaxWidth().clickable { choose() }.padding(16.dp))
+                            Text("Copy link", Modifier.fillMaxWidth().padding(16.dp))
+                        }
+                    })
                 }
             }
         }
-        for (style in listOf(1, 2, 0)) {
-            compose.runOnIdle { enabled = style != 0; clear = style == 1; visible = true }
-            checkWindow("Copy text", true)
-            if (style == 1) {
+        for (mode in listOf(1, 2, 0)) {
+            compose.runOnIdle { assertEquals(0, page.menuReaders); style = mode; visible = true }
+            checkWindow("Copy text", sheet)
+            compose.runOnIdle { assertEquals(if (mode == 0) 0 else 1, page.menuReaders) }
+            if (sheet && mode == 1) {
                 compose.onNode(isDialog()).performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 2f, height / 4f)) }
                 compose.onNode(isDialog()).assertDoesNotExist()
-                compose.runOnIdle { visible = true }
+                compose.runOnIdle { assertEquals(0, page.menuReaders); visible = true }
                 checkWindow("Copy link", true)
             }
             compose.onNodeWithText("Copy text").performTouchInput { click() }
             compose.onNodeWithText("Copy text").assertDoesNotExist()
+            compose.runOnIdle { assertEquals(0, page.menuReaders) }
         }
         assertEquals(3, taps)
     }

@@ -202,7 +202,7 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
     val scene = remember(headerLayer) { ReadingScene(headerLayer) }
     val header: @Composable () -> Unit = {
         ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).readingSlide(readingBars, top = true)
-            .then(scene.header(background, preferences.liquidGlassNavBar, preferences.translucentNavigationGlass)).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) {
+            .then(scene.header(background, preferences.liquidGlassNavBar, preferences.translucentNavigationGlass)), verticalAlignment = Alignment.CenterVertically) {
             ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp))
             val row = feed; val author = row?.text("uid").orEmpty(); val info = row?.optJSONObject("userInfo") ?: row
             Row(Modifier.weight(1f).clickable(enabled = author.isNotEmpty()) { onUser(author) }, verticalAlignment = Alignment.CenterVertically) {

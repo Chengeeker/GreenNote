@@ -5,7 +5,6 @@ import com.green.note.ui.ReviewText as Text
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import com.green.note.content.contentToolbarBorder
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -52,7 +51,7 @@ fun UserQrScreen(api: ContentApi, uid: String, name: String, avatar: String, onB
     com.green.note.ui.ReviewScrollActivity(scroll)
     Scaffold(containerColor = com.green.note.ui.LocalScaffoldColor.current, topBar = {
         Column(Modifier.statusBarsPadding()) {
-        com.green.note.content.ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) {
+        com.green.note.content.ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             com.green.note.ui.ReviewIconButton(onClick = onBack, modifier = Modifier.width(56.dp)) { MaterialGlyph("arrow_back", contentDescription = "返回") }
             Spacer(Modifier.width(16.dp))
             Text("我的二维码名片", fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700))

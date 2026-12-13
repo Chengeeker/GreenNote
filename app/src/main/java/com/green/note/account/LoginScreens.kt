@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.asImageBitmap
@@ -293,8 +292,7 @@ fun OfficialWebLoginScreen(repository: AccountRepository, validateCookie: suspen
     }
     DisposableEffect(Unit) { onDispose { validation?.cancel(); web?.stopLoading(); web?.destroy(); web = null; if (!closing) LoginWebCookies.clearAsync() } }
     Column(Modifier.fillMaxSize().background(com.green.note.ui.LocalScaffoldColor.current).statusBarsPadding().navigationBarsPadding()) {
-        val toolbarBorder=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.24f)
-        com.green.note.ui.ReviewToolbarIcons() { Row(Modifier.fillMaxWidth().height(52.dp).drawWithContent { drawContent(); val stroke=.5.dp.toPx(); drawRect(toolbarBorder, topLeft=androidx.compose.ui.geometry.Offset(0f,size.height-stroke), size=androidx.compose.ui.geometry.Size(size.width,stroke)) }, verticalAlignment = Alignment.CenterVertically) {
+        com.green.note.ui.ReviewToolbarIcons() { Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             com.green.note.ui.ReviewIconButton(onClick = { close(false) }, enabled = !busy && !closing, modifier = Modifier.width(56.dp)) { MaterialGlyph("arrow_back", contentDescription = "返回") }
             Spacer(Modifier.width(16.dp))
             Text("酷安官方网页登录", Modifier.weight(1f), fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700))

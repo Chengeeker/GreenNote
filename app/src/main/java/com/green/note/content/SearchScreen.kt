@@ -103,7 +103,7 @@ internal fun SearchScreen(api: ContentApi, onBack: () -> Unit, onSearch: (String
         finally { suggestLoading = false }
     }
     Column(Modifier.fillMaxSize()) {
-        com.green.note.content.ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).contentToolbarBorder().padding(start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        com.green.note.content.ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).padding(start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).background(colors.surfaceContainerHighest.copy(alpha = .5f)), verticalAlignment = Alignment.CenterVertically) {
                 ContentIcon("arrow_back_rounded", "返回", onBack, Modifier.size(40.dp))
                 BasicTextField(query, { query = it }, Modifier.weight(1f), singleLine = true,

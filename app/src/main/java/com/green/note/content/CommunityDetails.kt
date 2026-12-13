@@ -205,7 +205,7 @@ private fun CommunityDetailContent(api: ContentApi, kind: String, id: String, on
     }
     val dark = MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f
     Column(Modifier.fillMaxSize().background(if (kind in setOf("collection", "goods") && dark) androidx.compose.ui.graphics.Color(0xFF101010) else com.green.note.ui.LocalScaffoldColor.current)) {
-        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).background(if (kind == "collection" && dark) androidx.compose.ui.graphics.Color(0xFF1E1E1E) else com.green.note.ui.LocalScaffoldColor.current).contentToolbarBorder(kind !in setOf("goods", "collection")), verticalAlignment = Alignment.CenterVertically) {
+        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).background(if (kind == "collection" && dark) androidx.compose.ui.graphics.Color(0xFF1E1E1E) else com.green.note.ui.LocalScaffoldColor.current), verticalAlignment = Alignment.CenterVertically) {
             ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp)); Spacer(Modifier.width(16.dp)); Text(if (kind in setOf("goods", "collection")) "" else communityTitle(kind), Modifier.weight(1f), fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700))
             if (kind == "collection") ContentIcon("more_vert_rounded", "收藏单操作", { menu = true })
             else ContentIcon("refresh", "刷新详情", { revision++ })

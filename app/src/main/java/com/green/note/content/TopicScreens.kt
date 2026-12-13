@@ -214,7 +214,7 @@ internal fun TopicScreen(api: ContentApi, tag: String, onOpen: (JSONObject) -> U
         if (rated) TopicAtmosphere(api, cover, background, accent)
         Column(Modifier.fillMaxSize().nestedScroll(nested)) {
             Box(Modifier.clipToBounds().layout { measurable, constraints -> val child = measurable.measure(constraints.copy(minHeight = 0)); val shift = if (rated) toolbarCollapsed.toInt().coerceIn(0, child.height) else 0; layout(child.width, child.height - shift) { child.placeRelative(0, -shift) } }) {
-            Row(Modifier.statusBarsPadding().height(toolbarDp).fillMaxWidth().contentToolbarBorder(!rated && !activity), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.statusBarsPadding().height(toolbarDp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 com.green.note.ui.ReviewToolbarIcons(foreground) { ContentIcon(if (rated) "arrow_back_rounded" else "arrow_back", "返回", onBack, Modifier.width(56.dp)); Spacer(Modifier.width(16.dp))
                     Text(if (!rated && !activity) "#$title#" else "", Modifier.weight(1f), style = androidx.compose.ui.text.TextStyle(
                         localeList = com.green.note.ui.ReviewTextLocales, fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700),

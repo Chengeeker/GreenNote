@@ -185,13 +185,13 @@ internal fun AppManagementScreen(state: AppManagementState, onBack: () -> Unit, 
         when (sort) { "name" -> filtered.sortedBy { it.label.lowercase() }; "size" -> filtered.sortedByDescending { it.size }; else -> filtered.sortedByDescending { it.updated } }
     }
     Column(Modifier.fillMaxSize()) {
-        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) {
+        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp)); Spacer(Modifier.width(16.dp)); Text("应用管理", Modifier.weight(1f), fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700))
             Box { ContentIcon("filter_list_rounded", "排序方式", { sortOpen = true }); com.green.note.ui.ReviewPopupMenu(sortOpen, { sortOpen = false }) {
                 listOf("recent" to "最近更新", "name" to "按名称", "size" to "按大小").forEach { (value, label) -> com.green.note.ui.ReviewPopupMenuItem(text = { Text(label) }, trailingIcon = if(sort==value){{MaterialGlyph("check_rounded", size = 18.dp, color = Color(0xFF00A993))}}else null,iconSpacing=0.dp, onClick = { sort = value; sortOpen = false }) }
             } }
         }
-        TabRow(selectedTabIndex = tab, containerColor = Color.Transparent, indicator = { positions -> TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), height = 3.dp, color = Color(0xFF00A993)) }) {
+        TabRow(selectedTabIndex = tab, containerColor = Color.Transparent, divider = {}, indicator = { positions -> TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(positions[tab]), height = 3.dp, color = Color(0xFF00A993)) }) {
             listOf("应用(${visible.size})", "更新", "下载管理", "安装包").forEachIndexed { index, title ->
                 Tab(selected = tab == index, onClick = com.green.note.ui.rememberHapticClick { scope.launch { pager.animateScrollToPage(index) } }, modifier = Modifier.height(with(LocalDensity.current) { (48 * (14.sp.toDp().value / 14).coerceAtLeast(1f)).dp })) {
                     Text(title, Modifier.padding(horizontal = 4.dp), fontSize = 14.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = if (tab == index) Color(0xFF00A993) else MaterialTheme.colorScheme.onSurfaceVariant)

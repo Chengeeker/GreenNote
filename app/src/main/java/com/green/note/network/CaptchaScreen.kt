@@ -5,7 +5,6 @@ import com.green.note.ui.ReviewText as Text
 import android.annotation.SuppressLint
 import android.webkit.*
 import androidx.activity.compose.BackHandler
-import com.green.note.content.contentToolbarBorder
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,7 +29,7 @@ fun CaptchaScreen(challenge: CaptchaChallenge, onResult: (String?) -> Unit) {
     DisposableEffect(Unit) { onDispose { browser?.removeJavascriptInterface("CoolapkCaptcha"); browser?.stopLoading(); browser?.destroy() } }
     Scaffold(containerColor = com.green.note.ui.LocalScaffoldColor.current, topBar = {
         Column(Modifier.statusBarsPadding()) {
-        com.green.note.content.ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) {
+        com.green.note.content.ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             com.green.note.ui.ReviewIconButton(onClick = { onResult(null) }, modifier = Modifier.width(56.dp)) { MaterialGlyph("arrow_back", contentDescription = "返回") }
             Spacer(Modifier.width(16.dp))
             Text("人机验证", Modifier.weight(1f), fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700))

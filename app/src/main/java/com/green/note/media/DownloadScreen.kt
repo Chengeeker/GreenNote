@@ -133,7 +133,6 @@ internal fun DownloadScreen(api: ContentApi, onBack: () -> Unit, packages: Boole
                         fontSize = 18.sp, fontWeight = adjustedWeight(700))
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .24f))
         }
         if (!packages) {
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),

@@ -16,7 +16,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -90,8 +89,7 @@ internal fun CommunityLibraryScreen(api: ContentApi, kind: String, uid: String, 
     val scheme = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize().background(LocalScaffoldColor.current)) {
         Column(Modifier.fillMaxSize()) {
-            val toolbarBorder=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.24f)
-            com.green.note.ui.ReviewToolbarIcons() { Row(Modifier.fillMaxWidth().height(52.dp).drawWithContent { drawContent(); val stroke=.5.dp.toPx(); drawRect(toolbarBorder, topLeft=androidx.compose.ui.geometry.Offset(0f,size.height-stroke), size=androidx.compose.ui.geometry.Size(size.width,stroke)) }, verticalAlignment = Alignment.CenterVertically) {
+            com.green.note.ui.ReviewToolbarIcons() { Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
                 com.green.note.ui.ReviewIconButton(onClick = onBack, modifier = Modifier.width(56.dp)) { MaterialGlyph("arrow_back", contentDescription = "返回") }
                 Spacer(Modifier.width(16.dp))
                 Text(if (kind == "dyh") "我的看看号" else routes.first().title, Modifier.weight(1f), fontSize = 18.sp, fontWeight = adjustedWeight(700))

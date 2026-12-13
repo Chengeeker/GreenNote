@@ -6,7 +6,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import com.green.note.ui.ReviewText as Text
 import androidx.compose.runtime.*
@@ -49,6 +48,5 @@ internal fun ProfileTabs(titles: List<String>, selected: Int, background: Color,
                 }
             }
         }
-        HorizontalDivider(Modifier.align(Alignment.BottomCenter), color = if (dark) Color(0xFF28282A) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = .18f))
     }
 }

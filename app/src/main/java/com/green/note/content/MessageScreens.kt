@@ -81,7 +81,7 @@ internal fun MessageSessionsScreen(api: ContentApi, onBack: () -> Unit, onChat: 
     LaunchedEffect(state) { state.load() }
     LaunchedEffect(state, scroll) { snapshotFlow { scroll.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.distinctUntilChanged().collect { if (state.rows.isNotEmpty() && it >= state.rows.size - 4 && !state.busy && state.error == null) state.load() } }
     Column(Modifier.fillMaxSize()) {
-        com.green.note.content.ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) {
+        com.green.note.content.ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             if (selecting) com.green.note.ui.ReviewTextButton(onClick = { selecting = false; selected = emptySet() }, enabled = !deleting, modifier = Modifier.width(56.dp)) { Text("取消", fontSize = 15.sp) }
             else ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp))
             Spacer(Modifier.width(16.dp))

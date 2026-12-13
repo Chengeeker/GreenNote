@@ -204,7 +204,7 @@ internal fun UserScreen(api: ContentApi, uid: String, onOpen: (JSONObject) -> Un
     }
     Column(Modifier.fillMaxSize()) {
         if (profile == null) {
-            ContentToolbarRow(Modifier.statusBarsPadding().height(52.dp).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) { ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp)); Spacer(Modifier.weight(1f)); ContentIcon("search_rounded", "搜索", { onLink("/search") }); Box { ContentIcon("more_vert_rounded", "主页操作", { topMenu = true }); ProfileMenu() } }
+            ContentToolbarRow(Modifier.statusBarsPadding().height(52.dp), verticalAlignment = Alignment.CenterVertically) { ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp)); Spacer(Modifier.weight(1f)); ContentIcon("search_rounded", "搜索", { onLink("/search") }); Box { ContentIcon("more_vert_rounded", "主页操作", { topMenu = true }); ProfileMenu() } }
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (error == null) com.green.note.ui.ReviewCircularProgress() else Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text(if (isContentAccessError(error)) "暂无内容" else error.orEmpty(), textAlign = androidx.compose.ui.text.style.TextAlign.Center); if (!isContentAccessError(error)) { Spacer(Modifier.height(12.dp)); com.green.note.ui.ReviewFilledTonalButton(onClick = { revision++ }) { Text("重试") } } } }
         } else {
             @Composable fun Header() {
@@ -333,7 +333,7 @@ internal fun UserScreen(api: ContentApi, uid: String, onOpen: (JSONObject) -> Un
                         }
                     }
                 }
-                ContentToolbarRow(Modifier.fillMaxWidth().background(if (coverCollapsed) railColor else Color.Transparent).statusBarsPadding().height(52.dp).contentToolbarBorder(coverCollapsed), verticalAlignment = Alignment.CenterVertically, color = if (coverCollapsed) colors.onSurface else Color.White.copy(alpha = .88f)) {
+                ContentToolbarRow(Modifier.fillMaxWidth().background(if (coverCollapsed) railColor else Color.Transparent).statusBarsPadding().height(52.dp), verticalAlignment = Alignment.CenterVertically, color = if (coverCollapsed) colors.onSurface else Color.White.copy(alpha = .88f)) {
                     ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp), size = 24.dp); Spacer(Modifier.width(16.dp))
                     Text(if (coverCollapsed) profile?.text("username", "name").orEmpty() else "", Modifier.weight(1f), fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700))
                     ContentIcon("search_rounded", "搜索", { onLink("/search") })

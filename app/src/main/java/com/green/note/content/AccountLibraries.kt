@@ -80,7 +80,7 @@ internal fun CollectionLibraryScreen(api: ContentApi, uid: String, onBack: () ->
     val state = remember(uid, route) { ContentListState { page, first, last -> repo.page(if (route.isNotEmpty()) contentRequest(route) else ContentRequest("/v6/collection/list", mapOf("uid" to uid, "showDefault" to "1")), page, first, last) } }
     val scope = rememberCoroutineScope(); val identity = remember { api.imageCacheScope() }; val toast = remember { com.green.note.ui.AppToastState() }
     Column(Modifier.fillMaxSize()) {
-        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) {
+        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp)); Spacer(Modifier.width(16.dp))
             Text(pageTitle.ifEmpty { "我的收藏单" }, Modifier.weight(1f), fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700))
             ContentIcon("add_rounded", "新建收藏单", { title = ""; description = ""; public = true; create = true })

@@ -420,7 +420,7 @@ fun ContentApp(
             com.green.note.ui.ReviewToolbarIcons {
             val color = com.green.note.ui.LocalScaffoldColor.current
             val header = if (readingBars != null) headerScene.header(color, preferences.liquidGlassNavBar, preferences.translucentNavigationGlass) else Modifier.background(color)
-            if (!edgeTop) Column(Modifier.readingSlide(readingBars, top = true).then(header).statusBarsPadding().contentToolbarBorder(current == null && selected !in setOf(0, 4))) {
+            if (!edgeTop) Column(Modifier.readingSlide(readingBars, top = true).then(header).statusBarsPadding()) {
                 if (current == null) {
                     // Flutter's 48dp menu target expands the 38dp preferred bottom;
                     // AppBar keeps its 90dp total and constrains the toolbar to 42dp.
@@ -462,7 +462,7 @@ fun ContentApp(
                         if (selected == 0) com.green.note.ui.ReviewIconButton(onClick = { homeManager.showOverlay = true; homeManager.editing = false }, modifier = Modifier.size(48.dp)) { MaterialGlyph("menu_rounded", size = 20.dp, contentDescription = "自定义频道") }
                     }
                 } else if (!ownsToolbar) {
-                    Row(Modifier.fillMaxWidth().height(if (todayPage) 56.dp else 52.dp).contentToolbarBorder(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(if (todayPage) 56.dp else 52.dp), verticalAlignment = Alignment.CenterVertically) {
                         ContentIcon("arrow_back", "返回", ::back, Modifier.width(56.dp)); Spacer(Modifier.width(if (todayPage) 4.dp else 16.dp))
                         val title = if (todayPage) java.util.Calendar.getInstance().let { "今日酷安:${it.get(java.util.Calendar.YEAR)}年${it.get(java.util.Calendar.MONTH) + 1}月${it.get(java.util.Calendar.DAY_OF_MONTH)}日" } else current.text("title")
                         Text(title, Modifier.weight(1f), fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700), maxLines = 1, overflow = TextOverflow.Ellipsis)

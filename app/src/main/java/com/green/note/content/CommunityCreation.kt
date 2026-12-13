@@ -75,7 +75,7 @@ internal fun AlbumCreateScreen(api: ContentApi, initialRank: Boolean, session: C
                     listOf(false to "清单", true to "天梯榜").forEach { (value, label) -> Box(Modifier.width(74.dp).fillMaxHeight().background(if (ranked == value) background else Color.Transparent, RoundedCornerShape(16.dp)).clickable(enabled = !busy) { ranked = value }, contentAlignment = Alignment.Center) { Text(label, fontSize = 15.sp, color = if (ranked == value) Color(0xff009688) else scheme.onSurface) } }
                 }; Spacer(Modifier.weight(1f))
                 com.green.note.ui.ReviewOutlinedButton(onClick = { if (!session.authenticated || session.anonymous) toast.showSnackbar("请使用官方账号登录并填写标题") else confirm = true }, enabled = !busy && title.isNotBlank() && entries.isNotEmpty(), shape = RoundedCornerShape(3.dp), modifier = Modifier.padding(end = 16.dp).height(30.dp).widthIn(min = 56.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)) { Text(if (busy) "创建中" else "创建", fontWeight = FontWeight.Normal) }
-            }; HorizontalDivider(color = divider)
+            }
             val scroll = rememberScrollState(); com.green.note.ui.ReviewScrollActivity(scroll)
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
                 Column(Modifier.padding(horizontal = 16.dp)) {

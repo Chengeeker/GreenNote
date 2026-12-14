@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.green.note.content
 
 import com.green.note.ui.ReviewText as Text
@@ -421,7 +422,7 @@ fun ContentApp(
             com.green.note.ui.ReviewToolbarIcons {
             val color = com.green.note.ui.LocalScaffoldColor.current
             val header = if (readingBars != null) headerScene.header(color, preferences.liquidGlassNavBar, preferences.translucentNavigationGlass) else Modifier.background(color)
-            if (!edgeTop) Column(Modifier.readingSlide(readingBars, top = true).galleryHeader().then(header).statusBarsPadding()) {
+            if (!edgeTop) Column(Modifier.readingSlide(readingBars, top = true).galleryHeader().then(header).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)) {
                 if (current == null) {
                     // Flutter's 48dp menu target expands the 38dp preferred bottom;
                     // AppBar keeps its 90dp total and constrains the toolbar to 42dp.

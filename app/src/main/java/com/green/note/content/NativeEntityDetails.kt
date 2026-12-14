@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.green.note.content
 
 import com.green.note.ui.ReviewText as Text
@@ -229,7 +230,7 @@ private fun NativeAppDetail(api: ContentApi, id: String, onLink: (String) -> Uni
     val onAccent = detail?.palette?.second ?: MaterialTheme.colorScheme.onSurface
     val card = if (detail?.palette != null) lerp(accent, Color.Black, .16f) else MaterialTheme.colorScheme.surfaceContainerHigh
     Column(Modifier.fillMaxSize().background(discussionBackground)) {
-        Row(Modifier.fillMaxWidth().background(accent).statusBarsPadding().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(accent).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             com.green.note.ui.ReviewIconButton(onClick = onBack, modifier = Modifier.width(56.dp)) { MaterialGlyph("arrow_back", color = onAccent) }; Spacer(Modifier.width(16.dp))
             Text(data?.text("title", "shorttitle", "name").orEmpty().ifEmpty { "应用详情" }, color = onAccent, fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -549,7 +550,7 @@ private fun NativeProductDetail(api: ContentApi, id: String, onLink: (String) ->
     val actions = remember(raw) { productFooterActions(raw) }
     val actionHeight = maxOf(46f, 28 + 13 * androidx.compose.ui.platform.LocalDensity.current.fontScale).dp
     Column(Modifier.fillMaxSize().background(pageColor)) {
-        Row(Modifier.fillMaxWidth().background(if (compact) tabColor else headerColor).statusBarsPadding().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(if (compact) tabColor else headerColor).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             com.green.note.ui.ReviewIconButton(onClick = onBack, modifier = Modifier.width(56.dp)) { MaterialGlyph("arrow_back_rounded", contentDescription = "返回") }
             Spacer(Modifier.width(4.dp))
             if (compact) {

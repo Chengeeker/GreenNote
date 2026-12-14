@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.green.note.content
 
 import com.green.note.ui.ReviewText as Text
@@ -138,7 +139,7 @@ internal fun TopicScreen(api: ContentApi, tag: String, onOpen: (JSONObject) -> U
     var collapsed by remember { mutableFloatStateOf(0f) }; var headerHeight by remember { mutableIntStateOf(0) }
     var toolbarCollapsed by remember { mutableFloatStateOf(0f) }
     val toolbarDp = if (rated) 56.dp else 52.dp
-    val toolbarHeight = with(androidx.compose.ui.platform.LocalDensity.current) { toolbarDp.toPx() + WindowInsets.statusBars.getTop(this) }
+    val toolbarHeight = with(androidx.compose.ui.platform.LocalDensity.current) { toolbarDp.toPx() + WindowInsets.statusBarsIgnoringVisibility.getTop(this) }
     val nested = remember(rated, toolbarHeight) { object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
             if (available.y >= 0) { if (!rated) return Offset.Zero; val reveal = available.y.coerceAtMost(toolbarCollapsed); toolbarCollapsed -= reveal; return Offset(0f, reveal) }
@@ -214,7 +215,7 @@ internal fun TopicScreen(api: ContentApi, tag: String, onOpen: (JSONObject) -> U
         if (rated) TopicAtmosphere(api, cover, background, accent)
         Column(Modifier.fillMaxSize().nestedScroll(nested)) {
             Box(Modifier.clipToBounds().layout { measurable, constraints -> val child = measurable.measure(constraints.copy(minHeight = 0)); val shift = if (rated) toolbarCollapsed.toInt().coerceIn(0, child.height) else 0; layout(child.width, child.height - shift) { child.placeRelative(0, -shift) } }) {
-            Row(Modifier.statusBarsPadding().height(toolbarDp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(toolbarDp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 com.green.note.ui.ReviewToolbarIcons(foreground) { ContentIcon(if (rated) "arrow_back_rounded" else "arrow_back", "返回", onBack, Modifier.width(56.dp)); Spacer(Modifier.width(16.dp))
                     Text(if (!rated && !activity) "#$title#" else "", Modifier.weight(1f), style = androidx.compose.ui.text.TextStyle(
                         localeList = com.green.note.ui.ReviewTextLocales, fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700),

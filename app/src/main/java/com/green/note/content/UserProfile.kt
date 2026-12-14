@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.green.note.content
 
 import com.green.note.ui.ReviewText as Text
@@ -109,7 +110,7 @@ internal fun UserScreen(api: ContentApi, uid: String, onOpen: (JSONObject) -> Un
     var ignored by remember { mutableStateOf(false) }
     var special by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val pageState by lifecycle.currentStateAsState()
     val photoStatusBars = LocalPhotoStatusBars.current
@@ -334,7 +335,7 @@ internal fun UserScreen(api: ContentApi, uid: String, onOpen: (JSONObject) -> Un
                         }
                     }
                 }
-                ContentToolbarRow(Modifier.fillMaxWidth().galleryHeader().background(if (coverCollapsed) railColor else Color.Transparent).statusBarsPadding().height(52.dp), verticalAlignment = Alignment.CenterVertically, color = if (coverCollapsed) colors.onSurface else Color.White.copy(alpha = .88f)) {
+                ContentToolbarRow(Modifier.fillMaxWidth().galleryHeader().background(if (coverCollapsed) railColor else Color.Transparent).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(52.dp), verticalAlignment = Alignment.CenterVertically, color = if (coverCollapsed) colors.onSurface else Color.White.copy(alpha = .88f)) {
                     ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp), size = 24.dp); Spacer(Modifier.width(16.dp))
                     Text(if (coverCollapsed) profile?.text("username", "name").orEmpty() else "", Modifier.weight(1f), fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700))
                     ContentIcon("search_rounded", "搜索", { onLink("/search") })

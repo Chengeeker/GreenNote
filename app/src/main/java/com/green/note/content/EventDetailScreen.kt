@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.green.note.content
 
 import com.green.note.ui.ReviewText as Text
@@ -104,7 +105,7 @@ internal fun EventDetailScreen(api: ContentApi, id: String, onBack: () -> Unit, 
     val toast = remember { AppToastState() }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val safeTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val safeTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     LaunchedEffect(id, api, revision) {
         error = null
         try {

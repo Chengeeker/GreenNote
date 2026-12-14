@@ -238,6 +238,7 @@ internal val materialGlyphs = mapOf(
     "star_rounded" to 0xf01d4,
     "stay_current_portrait_rounded" to 0xf01d7,
     "swap_horiz_rounded" to 0xf01fa,
+    "swipe_rounded" to 0xf01fe,
     "switch_account_outlined" to 0xf40d,
     "system_update_alt_rounded" to 0xf020b,
     "tablet_android_rounded" to 0xf0212,

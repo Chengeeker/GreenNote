@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.boundsInRoot
+import com.green.note.media.GalleryHeroPlacement
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.platform.LocalContext
@@ -73,23 +73,26 @@ internal fun ContentImage(api: ContentApi, url: String, description: String?, mo
     val cacheScope = api.imageCacheScope()
     var retry by remember(normalized, cacheScope) { mutableIntStateOf(0) }
     var loadState by remember(normalized, cacheScope, retry) { mutableIntStateOf(0) }
-    val hero = remember(normalized, cacheScope) { ContentHeroSource() }
+    val page = com.green.note.ui.LocalGlassBackdrop.current
+    val hero = remember(normalized, cacheScope, page) { GalleryHeroPlacement(page) }
+    DisposableEffect(hero) { onDispose { hero.coordinates = null } }
     val request = remember(normalized, api, cacheScope) {
         contentImageRequest(context, api, normalized, cacheScope).build()
     }
     Box(modifier, propagateMinConstraints = true) {
     key(retry) { AsyncImage(model = request, contentDescription = description, modifier = Modifier.onGloballyPositioned { coordinates ->
-        hero.bounds = coordinates.boundsInRoot()
-        hero.drawable?.let { GalleryHeroRegistry.record(normalized, hero.bounds, it, scale, radius) }
-    }.pointerInput(normalized, scale, radius) {
+        hero.coordinates = coordinates
+        hero.drawable?.let { GalleryHeroRegistry.record(normalized, hero, it, scale, radius) }
+    }.pointerInput(hero, scale, radius) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            hero.drawable?.let { GalleryHeroRegistry.record(normalized, hero.bounds, it, scale, radius); GalleryHeroRegistry.claim(normalized) }
+            hero.drawable?.let { GalleryHeroRegistry.record(normalized, hero, it, scale, radius) }
+            GalleryHeroRegistry.claim(normalized, hero)
         }
     }, contentScale = scale, onSuccess = { success ->
         loadState = 1
         hero.drawable = success.result.drawable
-        GalleryHeroRegistry.record(normalized, hero.bounds, success.result.drawable, scale, radius)
+        GalleryHeroRegistry.record(normalized, hero, success.result.drawable, scale, radius)
         decoded?.invoke(success.result.drawable.intrinsicWidth, success.result.drawable.intrinsicHeight)
         invalidateBackdrop()
     }, onError = { loadState = 2; failed?.invoke(it.result.throwable); invalidateBackdrop() }, onLoading = { loadState = 0; onLoading?.invoke() }) }
@@ -102,10 +105,6 @@ internal fun ContentImage(api: ContentApi, url: String, description: String?, mo
     }
 }
 
-private class ContentHeroSource {
-    var bounds = androidx.compose.ui.geometry.Rect.Zero
-    var drawable: android.graphics.drawable.Drawable? = null
-}
 
 @Composable
 internal fun ContentAvatar(api: ContentApi, url: String, name: String, size: Dp = 36.dp, onClick: (() -> Unit)? = null) {

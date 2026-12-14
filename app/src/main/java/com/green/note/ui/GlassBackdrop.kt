@@ -5,6 +5,7 @@ import android.view.Surface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -51,6 +52,7 @@ internal class BackdropRegion {
     var target: GlassCaptureTarget? = null
 }
 internal class GlassBackdropState(val layer: GraphicsLayer) {
+    var galleryHeader: androidx.compose.ui.layout.LayoutCoordinates? = null
     val changed = Channel<Unit>(Channel.CONFLATED)
     val regions = mutableStateListOf<BackdropRegion>()
     var origin = Offset.Zero
@@ -70,6 +72,13 @@ internal class GlassBackdropState(val layer: GraphicsLayer) {
     fun invalidateContent() { contentRevision++ }
 }
 internal val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdropState?> { null }
+
+// On the content side of readingSlide so the visible bounds follow the moving bar.
+@Composable
+internal fun Modifier.galleryHeader(): Modifier {
+    val page = LocalGlassBackdrop.current ?: return this
+    return onPlaced { page.galleryHeader = it }
+}
 
 /** Records the body only. Overlay invalidation never schedules another body capture. */
 @Composable

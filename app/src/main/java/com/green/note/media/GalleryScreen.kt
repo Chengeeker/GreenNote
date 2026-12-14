@@ -146,7 +146,9 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
     var currentOffset by remember { mutableStateOf(Offset.Zero) }
     var exitScale by remember { mutableFloatStateOf(1f) }
     var exitOffset by remember { mutableStateOf(Offset.Zero) }
-    var flightSource by remember { mutableStateOf(GalleryHeroRegistry.source(urls.getOrNull(initialIndex).orEmpty(), initial = true)) }
+    val initialUrl = urls.getOrNull(initialIndex).orEmpty()
+    val gallerySource = remember(initialUrl, initialIndex) { GalleryHeroRegistry.open(initialUrl) }
+    var flightSource by remember(gallerySource) { mutableStateOf(gallerySource(initialUrl, true)) }
     var flightBitmap by remember { mutableStateOf<Pair<String, Bitmap>?>(null) }
     var exitBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var returnStart by remember { mutableFloatStateOf(1f) }
@@ -164,8 +166,8 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
         returnStart = flight.value
         exitScale = currentScale; exitOffset = currentOffset
         val url = urls.getOrNull(pager.currentPage).orEmpty()
-        flightSource = GalleryHeroRegistry.source(url, initial = pager.currentPage == initialIndex)
-            ?.takeIf { it.bounds.overlaps(viewport) }
+        flightSource = gallerySource(url, pager.currentPage == initialIndex)
+            ?.takeIf { it.visible.overlaps(viewport) }
         exitBitmap = flightBitmap?.takeIf { it.first == url }?.second
         scope.launch {
             flight.animateTo(0f, tween((200 * returnStart).toInt().coerceAtLeast(1), easing = LinearEasing))
@@ -189,7 +191,7 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
     fun requestSave(all: Boolean = false) { saveAll = all; if (Build.VERSION.SDK_INT < 29) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else save() }
     LaunchedEffect(pager.currentPage) { zoomed = false }
     val heroFlying = (entering || closing) && flightSource != null
-    Box(Modifier.fillMaxSize().onGloballyPositioned { viewport = it.boundsInRoot() }) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned { viewport = it.galleryScreenBounds() ?: it.boundsInRoot() }) {
     GlassBackdropHost(Modifier.fillMaxSize().graphicsLayer { alpha = flight.value }, content = { Box(Modifier.fillMaxSize().background(Color.Black)) {
         val invalidateGlass = rememberGlassBackdropInvalidator()
         HorizontalPager(pager, Modifier.fillMaxSize().graphicsLayer { alpha = if (heroFlying) 0f else 1f }, userScrollEnabled = !zoomed && !entering && !closing, beyondViewportPageCount = 1) { page ->
@@ -203,7 +205,7 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
                 var retry by remember(url) { mutableIntStateOf(0) }
                 var upgradeNetworkAllowed by remember(url, retry) { mutableStateOf(false) }
                 var loading by remember(url) { mutableStateOf(true) }
-                val openingPreview = remember(url, cacheScope) { GalleryHeroRegistry.source(url, initial = page == initialIndex)?.bitmap }
+                val openingPreview = remember(url, cacheScope, gallerySource) { gallerySource(url, page == initialIndex)?.bitmap }
                 var zoomJob by remember(url) { mutableStateOf<Job?>(null) }
                 var imageSize by remember(url) { mutableStateOf(IntSize.Zero) }
                 var decodedBitmap by remember(url) { mutableStateOf<Bitmap?>(null) }

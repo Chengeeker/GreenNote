@@ -1,6 +1,7 @@
 package com.green.note.content
 
 import com.green.note.ui.ReviewText as Text
+import com.green.note.ui.galleryHeader
 
 import com.green.note.ui.rememberReviewScrollState
 import com.green.note.ui.ReadingScene
@@ -201,7 +202,7 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
     val headerLayer = rememberGraphicsLayer()
     val scene = remember(headerLayer) { ReadingScene(headerLayer) }
     val header: @Composable () -> Unit = {
-        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).readingSlide(readingBars, top = true)
+        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).readingSlide(readingBars, top = true).galleryHeader()
             .then(scene.header(background, preferences.liquidGlassNavBar, preferences.translucentNavigationGlass)), verticalAlignment = Alignment.CenterVertically) {
             ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp))
             val row = feed; val author = row?.text("uid").orEmpty(); val info = row?.optJSONObject("userInfo") ?: row

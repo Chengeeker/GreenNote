@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import com.green.note.ui.MaterialGlyph
 import com.green.note.ui.fractionalVerticalPadding
 import com.green.note.ui.GlassBackdropHost
+import com.green.note.ui.galleryHeader
 import com.green.note.ui.GlassSurface
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -583,7 +584,7 @@ private fun NativeProductDetail(api: ContentApi, id: String, onLink: (String) ->
                     }
                     if (detail != null) {
                         stickyHeader {
-                            BoxWithConstraints(Modifier.fillMaxWidth().background(headerColor)) {
+                            BoxWithConstraints(Modifier.fillMaxWidth().galleryHeader().background(headerColor)) {
                                 val minTabWidth = ((maxWidth - 12.dp) / tabs.size).coerceAtLeast(56.dp)
                                 val radius = if (compact) 0.dp else 12.dp
                                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = radius, topEnd = radius))

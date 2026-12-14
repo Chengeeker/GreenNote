@@ -1,6 +1,7 @@
 package com.green.note.content
 
 import com.green.note.ui.ReviewText as Text
+import com.green.note.ui.galleryHeader
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -333,7 +334,7 @@ internal fun UserScreen(api: ContentApi, uid: String, onOpen: (JSONObject) -> Un
                         }
                     }
                 }
-                ContentToolbarRow(Modifier.fillMaxWidth().background(if (coverCollapsed) railColor else Color.Transparent).statusBarsPadding().height(52.dp), verticalAlignment = Alignment.CenterVertically, color = if (coverCollapsed) colors.onSurface else Color.White.copy(alpha = .88f)) {
+                ContentToolbarRow(Modifier.fillMaxWidth().galleryHeader().background(if (coverCollapsed) railColor else Color.Transparent).statusBarsPadding().height(52.dp), verticalAlignment = Alignment.CenterVertically, color = if (coverCollapsed) colors.onSurface else Color.White.copy(alpha = .88f)) {
                     ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp), size = 24.dp); Spacer(Modifier.width(16.dp))
                     Text(if (coverCollapsed) profile?.text("username", "name").orEmpty() else "", Modifier.weight(1f), fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700))
                     ContentIcon("search_rounded", "搜索", { onLink("/search") })

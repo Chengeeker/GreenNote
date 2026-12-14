@@ -124,10 +124,21 @@ internal fun RatingSquareScreen(api: ContentApi, onBack: () -> Unit, session: Co
                 } }
             }
             ReviewScrollActivity(scroll)
-            when {
-                page.busy && !page.loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { com.green.note.ui.ReviewCircularProgress() }
-                page.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(page.error.orEmpty()); com.green.note.ui.ReviewTextButton(onClick = { scope.launch { page.load(api, route, submitted, searchType) } }) { Text("重试") } } }
-                else -> ReviewRefreshBox(page.refreshing, onRefresh = { scope.launch { page.refreshing = true; try { page.load(api, route, submitted, searchType) } finally { page.refreshing = false } } }, modifier = Modifier.fillMaxSize().background(if (dark) Color(0xff111111) else Color(0xfff5f5f5))) {
+            key(page) {
+                ReviewRefreshBox(page.refreshing, failed = page.error != null, enabled = !page.busy,
+                    onRefresh = { scope.launch { page.refreshing = true; try { page.load(api, route, submitted, searchType) } finally { page.refreshing = false } } },
+                    modifier = Modifier.fillMaxSize().background(if (dark) Color(0xff111111) else Color(0xfff5f5f5))) {
+                    if (page.busy && !page.loaded) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { com.green.note.ui.ReviewCircularProgress() }
+                        return@ReviewRefreshBox
+                    }
+                    if (page.error != null) {
+                        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(page.error.orEmpty())
+                            com.green.note.ui.ReviewTextButton(onClick = { scope.launch { page.load(api, route, submitted, searchType) } }) { Text("重试") }
+                        }
+                        return@ReviewRefreshBox
+                    }
                     LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
                         if (recommend) item { RatingPersonalTargets(api, personalProfile, personal, ::open) { focus.requestFocus() } }
                         if (page.rows.isEmpty()) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { Text("暂无点评对象") } }

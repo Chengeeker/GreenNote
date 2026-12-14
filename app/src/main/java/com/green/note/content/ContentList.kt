@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +34,7 @@ internal fun ContentList(api: ContentApi, state: ContentListState, onOpen: (JSON
     contentPadding: PaddingValues? = null, scroll: androidx.compose.foundation.lazy.LazyListState? = null, selectable: Boolean = false,
     refreshAction: (() -> Unit)? = null, emptyContent: (@Composable () -> Unit)? = null, endText: String = "", showAccessErrors: Boolean = true, commentErrors: Boolean = false, emptyHeightFraction: Float? = null,
     refreshShowText: Boolean = true, refreshTextDimension: androidx.compose.ui.unit.Dp? = null,
+    refreshInset: androidx.compose.ui.unit.Dp = 0.dp, refreshPending: Boolean = false, refreshFailed: Boolean = false,
     flingBehavior: androidx.compose.foundation.gestures.FlingBehavior? = null,
     loadInitially: Boolean = true, fallbackRows: List<JSONObject> = emptyList(),
     accessErrorContent: (@Composable (Boolean, () -> Unit) -> Unit)? = null, header: (@Composable () -> Unit)? = null) {
@@ -69,7 +69,13 @@ internal fun ContentList(api: ContentApi, state: ContentListState, onOpen: (JSON
             if (!busy && count > 0 && last >= leading + count - 3 && state.more && state.error == null) state.load()
         }
     }
-    com.green.note.ui.ReviewRefreshBox(isRefreshing = state.refreshing, onRefresh = { if (!importing) { if (refreshAction != null) refreshAction() else scope.launch { state.load(true) } } }, modifier = modifier.fillMaxSize(), failed = state.error != null, showText = refreshShowText, textDimension = refreshTextDimension) {
+    com.green.note.ui.ReviewRefreshBox(
+        isRefreshing = state.refreshing || refreshPending,
+        onRefresh = { if (!importing) { if (refreshAction != null) refreshAction() else scope.launch { state.load(true) } } },
+        modifier = modifier.fillMaxSize(), failed = state.error != null || refreshFailed,
+        enabled = !importing && !state.busy, topInset = refreshInset,
+        showText = refreshShowText, textDimension = refreshTextDimension,
+    ) {
         val size = Modifier.fillMaxSize()
         val listModifier = if (scroll != null && flingBehavior == null) size.smoothFeedTail(listState) else size
         val list: @Composable () -> Unit = { LazyColumn(state = listState, modifier = listModifier, contentPadding = listPadding, flingBehavior = fling) {

@@ -234,7 +234,8 @@ private fun NativeAppDetail(api: ContentApi, id: String, onLink: (String) -> Uni
             com.green.note.ui.ReviewIconButton(onClick = onBack, modifier = Modifier.width(56.dp)) { MaterialGlyph("arrow_back", color = onAccent) }; Spacer(Modifier.width(16.dp))
             Text(data?.text("title", "shorttitle", "name").orEmpty().ifEmpty { "应用详情" }, color = onAccent, fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        ReviewRefreshBox(isRefreshing = loading && attempt > 0 && data != null || list.refreshing, failed = error != null || list.error != null, onRefresh = { attempt++; scope.launch { if (tab != "details") list.load(true) } }, modifier = Modifier.weight(1f)) {
+        ReviewRefreshBox(isRefreshing = loading || list.refreshing, enabled = !list.busy,
+            failed = error != null || list.error != null, onRefresh = { attempt++; scope.launch { if (tab != "details") list.load(true) } }, modifier = Modifier.weight(1f)) {
             LazyColumn(state = scroll, contentPadding = PaddingValues(bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()), modifier = Modifier.fillMaxSize().smoothFeedTail(scroll)) {
                 if (data == null) item { LoadingFailure(loading, error, modifier = Modifier.fillParentMaxHeight()) { attempt++ } }
                 data?.let { value ->
@@ -569,7 +570,8 @@ private fun NativeProductDetail(api: ContentApi, id: String, onLink: (String) ->
             com.green.note.ui.ReviewIconButton(onClick = { onLink("https://www.coolapk.com/search?q=${Uri.encode(title)}") }) { MaterialGlyph("search_rounded", contentDescription = "搜索机型") }
         }
         GlassBackdropHost(Modifier.weight(1f), content = {
-            ReviewRefreshBox(isRefreshing = loading && detail != null || list.refreshing, failed = error != null || list.error != null, onRefresh = { reload++; scope.launch { if (selected.type != "main") list.load(true) } }, modifier = Modifier.fillMaxSize().background(pageColor)) {
+            ReviewRefreshBox(isRefreshing = loading || list.refreshing, enabled = !list.busy,
+                failed = error != null || list.error != null, onRefresh = { reload++; scope.launch { if (selected.type != "main") list.load(true) } }, modifier = Modifier.fillMaxSize().background(pageColor)) {
                 LazyColumn(Modifier.fillMaxSize().pointerInput(tabs, selected) {
                     var distance = 0f
                     detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragCancel = { distance = 0f }, onDragEnd = {
@@ -1085,7 +1087,7 @@ internal fun NativeProductSelector(api: ContentApi, onBack: () -> Unit, onSelect
             }
         }
         Box(Modifier.weight(1f)) {
-            ReviewRefreshBox(isRefreshing = state.refreshing, failed = state.error != null, onRefresh = { scope.launch { state.load(true) } }) {
+            ReviewRefreshBox(isRefreshing = state.refreshing, enabled = !state.busy, failed = state.error != null, onRefresh = { scope.launch { state.load(true) } }) {
                 LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 84.dp)) {
                     items(state.rows, key = { it.text("id") }) { row ->
                         Row(Modifier.fillMaxWidth().clickable { onSelected(row) }.padding(horizontal = 8.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {

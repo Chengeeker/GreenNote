@@ -69,7 +69,7 @@ internal fun rankingApplyVote(item:JSONObject):JSONObject = JSONObject(item.toSt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GoodsRankingContent(api:ContentApi,data:JSONObject,complete:Boolean,error:String?,onReload:suspend()->Unit,
-    onVerify:(suspend()->Unit)?=null,onComments:()->Unit,onUser:(String)->Unit,onLink:(String)->Unit) {
+    onVerify:(suspend()->Unit)?=null,loading:Boolean=false,onComments:()->Unit,onUser:(String)->Unit,onLink:(String)->Unit) {
     var local by remember(data) { mutableStateOf(JSONObject(data.toString())) }
     val info=rankingInfo(local);val id=local.text("id","feed_id")
     val items=local.optJSONArray("goodsListItem").objects()
@@ -112,7 +112,7 @@ internal fun GoodsRankingContent(api:ContentApi,data:JSONObject,complete:Boolean
     fun recommend(){if(authenticated()&&busy["recommend"]!=true)picker=true}
     Box(Modifier.fillMaxSize()) {
     GlassBackdropHost(Modifier.fillMaxSize(),content={
-        ReviewRefreshBox(refresh,::reload,Modifier.fillMaxSize().background(com.green.note.ui.LocalScaffoldColor.current),failed=error!=null) {
+        ReviewRefreshBox(refresh || loading,::reload,Modifier.fillMaxSize().background(com.green.note.ui.LocalScaffoldColor.current),failed=error!=null) {
             LazyColumn(Modifier.fillMaxSize(),state=com.green.note.ui.rememberReviewLazyListState(),contentPadding=PaddingValues(bottom=bottom+toolbarHeight+30.dp)) {
                 item { Box {
                     val cover=info.text("cover")

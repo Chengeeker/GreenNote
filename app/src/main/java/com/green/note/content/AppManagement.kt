@@ -25,7 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.green.note.ui.ReviewRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -116,6 +116,8 @@ internal class AppManagementState(context: Context) {
         private set
     var refreshing by mutableStateOf(false)
         private set
+    var refreshFailed by mutableStateOf(false)
+        private set
     var error by mutableStateOf<String?>(null)
         private set
     var updateCheck by mutableStateOf(AppUpdateCheck(emptyList()))
@@ -127,6 +129,7 @@ internal class AppManagementState(context: Context) {
         if (loading) return
         loading = true
         refreshing = !quiet && loaded
+        if (!quiet) refreshFailed = false
         try {
             repository.load(quiet)?.let { snapshot ->
                 val targets = snapshot.filterNot(InstalledApp::system)
@@ -138,6 +141,7 @@ internal class AppManagementState(context: Context) {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
+            if (!quiet) refreshFailed = true
             if (!loaded) error = failure.message ?: "读取本机应用失败"
         } finally {
             loading = false
@@ -211,7 +215,8 @@ internal fun AppManagementScreen(state: AppManagementState, onBack: () -> Unit, 
                         Surface(Modifier.offset(x = ((thumb - .5f) * 20).dp).size(20.dp), shape = androidx.compose.foundation.shape.CircleShape, shadowElevation = 2.dp, color = if (system) MaterialTheme.colorScheme.primary else if (MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f) Color(0xFFBDBDBD) else Color(0xFFFAFAFA)) {}
                     }
                 }
-                PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = { scope.launch { state.load(false) } }, modifier = Modifier.weight(1f)) {
+                ReviewRefreshBox(isRefreshing = state.refreshing, onRefresh = { scope.launch { state.load(false) } },
+                    modifier = Modifier.weight(1f), failed = state.refreshFailed, enabled = tab == page && !state.loading) {
                     if (state.loading && apps.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { com.green.note.ui.ReviewCircularProgress() }
                     else if (error != null) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) { Text(error, textAlign = androidx.compose.ui.text.style.TextAlign.Center); Spacer(Modifier.height(12.dp)); com.green.note.ui.ReviewFilledTonalButton(onClick = { scope.launch { state.load(false) } }) { Text("重试") } }
                     else if (visible.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("没有找到本机应用") }

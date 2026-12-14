@@ -124,12 +124,12 @@ private fun HomeTopicGrid(api: ContentApi, state: ContentListState, scroll: andr
     ReviewScrollActivity(scroll)
     val window = LocalWindowInfo.current.containerSize
     val emptyHeight = with(LocalDensity.current) { (window.height * .2f).toDp() }
-    val refreshWidth = with(LocalDensity.current) { window.width.toDp() } - 80.dp
     LaunchedEffect(state) { if (state.needsInitialLoad && state.error == null) state.load() }
     LaunchedEffect(state, scroll) { snapshotFlow { scroll.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.distinctUntilChanged().collect { row ->
         if (state.rows.isNotEmpty() && row * 3 >= state.rows.size - 9 && state.error == null) state.load()
     } }
-    ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, modifier, failed = state.error != null, showText = false, textDimension = refreshWidth) {
+    ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, modifier,
+        failed = state.error != null, enabled = !state.busy) {
         LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 96.dp)) {
             itemsIndexed(state.rows.chunked(3), key = { _, items -> entityKey(items.first()) }) { _, items ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {

@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -146,7 +145,7 @@ internal fun DownloadScreen(api: ContentApi, onBack: () -> Unit, packages: Boole
         if (rows.isEmpty() && !error && (legacyRows == null || store == null)) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { ReviewCircularProgress() }
         } else {
-            PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
+            ReviewRefreshBox(isRefreshing = refreshing, failed = error, enabled = visible && !loading, onRefresh = {
                 scope.launch {
                     refreshing = true
                     try { load() } finally { refreshing = false }

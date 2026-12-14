@@ -131,7 +131,7 @@ internal fun DiscoveryScreen(api: ContentApi, state: DiscoveryState, onOpen: (JS
     val tiles = remember(lanes) { lanes.flatten().associateBy { it.key } }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val dark = MaterialTheme.colorScheme.surface.let { it.red + it.green + it.blue < 1.5f }
-    com.green.note.ui.ReviewRefreshBox(list.refreshing, { scope.launch { list.load(true) } }, Modifier.fillMaxSize().background(if(dark)androidx.compose.ui.graphics.Color(0xff101010) else MaterialTheme.colorScheme.surface), failed = list.error != null) {
+    com.green.note.ui.ReviewRefreshBox(list.refreshing, { scope.launch { list.load(true) } }, Modifier.fillMaxSize().background(if(dark)androidx.compose.ui.graphics.Color(0xff101010) else MaterialTheme.colorScheme.surface), failed = list.error != null, enabled = !list.busy) {
         if (waterfall) com.green.note.ui.FixedLaneList(
             lanes = lanes.map { lane -> lane.map { it.key } },
             estimatedHeight = { key, width -> val tile=tiles.getValue(key); if(pictures)(width/tile.ratio+with(density){4.dp.toPx()}).toInt() else (width/.75f+with(density){160.dp.toPx()}).toInt() },

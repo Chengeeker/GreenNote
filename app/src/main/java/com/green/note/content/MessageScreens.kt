@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -92,7 +91,8 @@ internal fun MessageSessionsScreen(api: ContentApi, onBack: () -> Unit, onChat: 
             } else com.green.note.ui.ReviewIconButton(onClick = { selecting = true; selected = emptySet() }, enabled = state.rows.isNotEmpty(), modifier = Modifier.size(40.dp)) { MaterialGlyph("delete_outline_rounded", size = 22.dp, contentDescription = "管理私信") }
             Spacer(Modifier.width(8.dp))
         }
-        com.green.note.ui.ReviewRefreshBox(isRefreshing = state.refreshing, onRefresh = { scope.launch { state.load(true) } }, modifier = Modifier.weight(1f)) {
+        com.green.note.ui.ReviewRefreshBox(isRefreshing = state.refreshing, onRefresh = { scope.launch { state.load(true) } },
+            modifier = Modifier.weight(1f), failed = state.error != null, enabled = !state.busy) {
             if (state.busy && state.rows.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { com.green.note.ui.ReviewCircularProgress() }
             else {
             LazyColumn(state = scroll, modifier = Modifier.fillMaxSize()) {

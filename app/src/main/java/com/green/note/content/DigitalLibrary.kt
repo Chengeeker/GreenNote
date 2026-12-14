@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -102,7 +101,8 @@ internal fun DigitalLibraryScreen(api: ContentApi, initialCategory: String = "10
     else Row(Modifier.fillMaxSize()) {
         com.green.note.ui.ReviewScrollActivity(scroll)
         if(showRail){DigitalCategoryRail(categories,selected,expanded,{expanded=it}){selected=it;sort="热度"};VerticalDivider(Modifier.width(1.dp),thickness=.5.dp)}
-        com.green.note.ui.ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.weight(1f)) {
+        com.green.note.ui.ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.weight(1f),
+            failed = state.error != null, enabled = !state.busy) {
             LazyVerticalGrid(GridCells.Fixed(3), state = scroll, modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 8.dp, top = 10.dp, end = 12.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
                 if (selected != "0") {
                     item(span = { GridItemSpan(3) }) { Column {

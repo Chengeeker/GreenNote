@@ -88,7 +88,8 @@ private fun OfficialFollowTimeline(api: ContentApi, state: OfficialHomeFollowSta
     } }
     com.green.note.ui.OfficialHomeTheme {
         val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
-        ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.fillMaxSize().background(if (dark) Color(0xff101010) else MaterialTheme.colorScheme.surface), failed = state.error != null) {
+        ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.fillMaxSize().background(if (dark) Color(0xff101010) else MaterialTheme.colorScheme.surface),
+            failed = state.error != null, topInset = topPadding, enabled = !state.busy) {
             LazyColumn(state = state.scroll, modifier = Modifier.fillMaxSize().smoothFeedTail(state.scroll), contentPadding = PaddingValues(top = topPadding + 2.dp, bottom = bottom)) {
                 item("follow-header") { FollowingHeader(api, state.recentCards + state.cards, state.recentFeeds, state.selected, onUser) { type -> scope.launch { state.select(type) } } }
                 items(state.rows, key = { "follow:${it.text("id")}" }) { feed -> FeedRow(api, feed, onOpen = onOpen, onUser = onUser, onLink = onLink, onGallery = onGallery, onLike = onLike, onMore = onMore) }
@@ -157,7 +158,8 @@ private fun LocalFollowTimeline(api: ContentApi, state: LocalHomeFollowState, bo
         val average = visible.map { it.size }.average().takeIf { it.isFinite() } ?: 0.0
         if (last == null) Double.MAX_VALUE else ((info.totalItemsCount - last.index - 1) * average + last.offset + last.size - info.viewportEndOffset).coerceAtLeast(0.0) / density
     }.distinctUntilChanged().collect { remaining -> if (state.rows.isNotEmpty() && remaining < 650 && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) state.loadMore() } }
-    ReviewRefreshBox(state.loading && state.initialized, { scope.launch { state.refresh() } }, Modifier.fillMaxSize(), failed = state.sourceError != null || state.failed > 0) {
+    ReviewRefreshBox(state.loading, { scope.launch { state.refresh() } }, Modifier.fillMaxSize(),
+        failed = state.sourceError != null || state.failed > 0, topInset = topPadding, enabled = !state.loadingMore) {
         LazyColumn(state = state.scroll, modifier = Modifier.fillMaxSize().smoothFeedTail(state.scroll), contentPadding = PaddingValues(top = topPadding, bottom = bottom)) {
             items(state.rows, key = { "local-follow:${it.text("id")}" }) { feed -> FeedRow(api, feed, onOpen = onOpen, onUser = onUser, onLink = onLink, onGallery = onGallery, onLike = onLike, onMore = onMore) }
             item("local-follow-footer") {

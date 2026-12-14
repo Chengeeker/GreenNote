@@ -68,6 +68,7 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
     val trade = remember(feed) { feed?.let(::secondhandInfo) }
     val parts = if (trade == null) parsedParts else emptyList()
     var failure by remember(id) { mutableStateOf<String?>(null) }
+    var detailLoading by remember(id) { mutableStateOf(false) }
     var challenge by remember(id) { mutableStateOf<com.green.note.network.CaptchaRequired?>(null) }
     var requestedVerification by remember(id) { mutableStateOf<com.green.note.network.CaptchaRequired?>(null) }
     var attempt by remember(id) { mutableIntStateOf(0) }
@@ -149,12 +150,14 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
         requestedVerification = null
         challenge = null
         failure = null
+        detailLoading = true
         try {
             val (next, body) = loadFeedDetail(api, id, feed ?: seed, verification)
             parsedParts = body; feed = next; following = api.isUserFollowed(next)
         }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) { challenge = error as? com.green.note.network.CaptchaRequired; failure = error.message }
+        catch (error: Exception) { challenge = error as? com.green.note.network.CaptchaRequired; failure = error.message ?: "动态加载失败" }
+        finally { detailLoading = false }
     }
     fun retryDetail() { requestedVerification = challenge; attempt++ }
     val inlineFailure = failure?.takeIf { feed != null && challenge == null && !isContentAccessError(it) }
@@ -226,6 +229,7 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
                 scroll = scroll, selectable = true, contentPadding = PaddingValues(top = 52.dp, bottom = 84.dp), initialBodyAnchor = initialReplyId.isNotEmpty() && (targetReply != null || targetFailure != null),
                 bodyAnchorIndex = commentsIndex + 1,
                 lazyItemCount = commentsIndex,
+                refreshInset = 52.dp, refreshPending = detailLoading || replies.busy, refreshFailed = failure != null,
                 refreshAction = { attempt++ }, endText = if (emptyHotPage && fallbackReplies.isNotEmpty()) "已显示原帖附带的部分评论" else "已经到底了", loadInitially = false, commentErrors = true,
                 emptyContent = {
                     if (ordering == 1 && emptyHotPage && (loadingRecent || feed == null ||

@@ -109,7 +109,7 @@ internal fun CommunityLibraryScreen(api: ContentApi, kind: String, uid: String, 
                     }
                 } else CommunityFormField(draft, { draft = it }, "筛选已加载内容", prefixIcon = "search", onSubmit = { submit() })
             }
-            ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.weight(1f), failed = state.error != null) {
+            ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.weight(1f), failed = state.error != null, enabled = !state.busy) {
                 val modifier = Modifier.fillMaxSize()
                 LazyColumn(if (kind == "history") modifier.smoothFeedTail(scroll) else modifier, state = scroll, contentPadding = PaddingValues(top = if (display.isEmpty()) 0.dp else 10.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
                     items(display, key = ::entityKey) { item ->

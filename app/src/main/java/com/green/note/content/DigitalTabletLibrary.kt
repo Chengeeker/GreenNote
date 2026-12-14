@@ -45,7 +45,8 @@ internal fun DigitalTabletLibrary(api:ContentApi,state:ContentListState,brands:L
     ReviewScrollActivity(list)
     val color=reviewCardSurface();val border=reviewCardBorder();val stroke=with(LocalDensity.current){.8.dp.toPx()}
     LaunchedEffect(state,list){snapshotFlow{list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?:0}.distinctUntilChanged().collect{if(state.rows.isNotEmpty()&&it>=state.rows.size+1&&!state.busy&&state.error==null)state.load()}}
-    ReviewRefreshBox(state.refreshing,{scope.launch{state.load(true)}},Modifier.fillMaxSize()) {
+    ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.fillMaxSize(),
+        failed = state.error != null, enabled = !state.busy) {
         LazyColumn(state=list,contentPadding=PaddingValues(start=10.dp,top=8.dp,end=10.dp,bottom=100.dp+bottom)) {
             item {
                 TabletSection {

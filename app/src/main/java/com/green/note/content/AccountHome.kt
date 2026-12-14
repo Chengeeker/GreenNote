@@ -95,7 +95,10 @@ internal class AccountHomeState(context: Context, private val api: ContentApi, p
         private set
     private val previewState = mutableStateMapOf<String, AccountPreview>()
     val previews: Map<String, AccountPreview> get() = previewState
-    private var checking = false
+    var checking by mutableStateOf(false)
+        private set
+    var refreshFailed by mutableStateOf(false)
+        private set
     var initialized = false
         private set
 
@@ -167,6 +170,7 @@ internal class AccountHomeState(context: Context, private val api: ContentApi, p
         if (checking || !owns()) return
         checking = true
         refreshing = !quiet
+        if (!quiet) refreshFailed = false
         try {
             restorePreferences(quiet)
             coroutineScope {
@@ -180,6 +184,7 @@ internal class AccountHomeState(context: Context, private val api: ContentApi, p
                         throw cancelled
                     } catch (failure: Exception) {
                         if (owns()) {
+                            if (!quiet) refreshFailed = true
                             if (login == null) loginError = failure.message ?: "登录校验失败"
                             else if (!quiet) AppToastState().showSnackbar("刷新账户信息失败: ${failure.message}")
                         }
@@ -197,7 +202,10 @@ internal class AccountHomeState(context: Context, private val api: ContentApi, p
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            if (!quiet && owns()) AppToastState().showSnackbar(failure.message ?: "账户资料读取失败")
+            if (!quiet && owns()) {
+                refreshFailed = true
+                AppToastState().showSnackbar(failure.message ?: "账户资料读取失败")
+            }
         } finally {
             checking = false
             refreshing = false
@@ -321,7 +329,8 @@ internal fun AccountOverview(api: ContentApi, session: ContentSession, state: Ac
         JSONObject().also { merged -> listOfNotNull(login?.optJSONObject("userInfo") ?: login?.optJSONObject("user_info"), login, profile).forEach { source -> source.keys().forEach { key -> merged.put(key, source.opt(key)) } } }
     }
     Box(Modifier.fillMaxSize().background(if (scheme.surface.luminance() < .5f) Color(0xff101010) else scheme.surface), contentAlignment = Alignment.TopCenter) {
-        ReviewRefreshBox(state.refreshing, onRefresh = ::refresh, modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(), failed = loginError != null || profileError != null) {
+        ReviewRefreshBox(state.refreshing, onRefresh = ::refresh, modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
+            enabled = !state.checking, failed = state.refreshFailed || loginError != null || profileError != null) {
             LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = contentBottom)) {
                 item { AccountHomeProfile(api, session, displayedProfile, logged, loginError, onAccountAction, onUser, ::settings) }
                 item { AccountSurface {

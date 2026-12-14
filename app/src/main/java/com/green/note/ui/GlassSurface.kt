@@ -1,5 +1,7 @@
 package com.green.note.ui
 
+import dev.chengeeker.glass.controlLens
+import dev.chengeeker.glass.currentGlass
 import android.graphics.RectF
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -47,7 +49,8 @@ fun GlassSurface(modifier:Modifier=Modifier,cornerRadius:Dp=24.dp,opacity:Float=
         navigationDark -> .4f
         else -> .42f
     })
-    val (host,region)=rememberBackdropRegion()
+    val custom = if (useLiquid && preferences.liquidGlassNavBar) currentGlass() else null
+    val (host,region) = key(custom != null) { rememberBackdropRegion() }
     var presentationReady by remember { mutableStateOf(false) }
     var logicalSize by remember { mutableStateOf(IntSize.Zero) }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
@@ -77,41 +80,62 @@ fun GlassSurface(modifier:Modifier=Modifier,cornerRadius:Dp=24.dp,opacity:Float=
             }while(true) } finally { pressed=false;drag=Offset.Zero }
         }
     },contentAlignment=Alignment.Center) {
-        val pad=24.dp;val padding=with(density){pad.toPx()}
-        AndroidView(factory={GlassTextureView(it).apply {
-            onCaptureTarget={target->region.target=target;host?.request()}
-            onPresentationReady={presentationReady=it}
-        }},
-            modifier=Modifier.requiredSize(with(density){logicalSize.width.toDp()}+pad*2,with(density){logicalSize.height.toDp()}+pad*2)
-                .onGloballyPositioned { origin=it.positionInRoot();viewportSize=it.size
-                    val bounds=Rect(origin,androidx.compose.ui.geometry.Size(it.size.width.toFloat(),it.size.height.toFloat()))
-                    if(region.bounds!=bounds){region.bounds=bounds;host?.request()} },
-            update={control->if(viewportSize.width>0 && logicalSize.width>0) {
-                val inset=if(useLiquid)0f else 2*density.density
-                val body=RectF(padding+inset,padding+inset,viewportSize.width-padding-inset,viewportSize.height-padding-inset)
-                if(useLiquid) {
-                    val cx=body.centerX()+transform.translationX*density.density;val cy=body.centerY()+transform.translationY*density.density
-                    val bw=body.width()*transform.scaleX;val bh=body.height()*transform.scaleY
-                    body.set(cx-bw/2,cy-bh/2,cx+bw/2,cy+bh/2)
-                }
-                val style=if(material==GlassMaterial.NAVIGATION)GlassSurfaceStyle(navigationTint.toArgb(),blur=if(preferences.translucentNavigationGlass&&!navigationDark)6f else 2f,visibility=opacity,rimLight=if(navigationDark)0f else 1f)
-                else GlassSurfaceStyle(0x66000000,32f,1.24f,.025f,if(useLiquid)2f else 2.5f*opacity,.25f,1.5f,
-                    visibility=opacity,legacyGallery=!useLiquid,oval=useLiquid && logicalSize.width==logicalSize.height)
-                control.submit(GlassDrawRequest(origin,viewportSize.width,viewportSize.height,density.density,body,with(density){cornerRadius.toPx()},if(tintColor==null)style else style.copy(color=tintColor.toArgb()),touch=if(useLiquid&&interactive)GlassTouchFrame(touchPoint+Offset(padding,padding),touchIntensity,touchRadius) else null,sourceSize=host?.size,shapeScale=if(useLiquid)transform.scaleX to transform.scaleY else 1f to 1f))
-            }})
-        // The GPU's first pipeline creation can outlast the opening animation. Keep
-        // the existing material identifiable until TextureView presents a real frame.
-        // Legacy gallery already supplies its own static treatment below.
-        if(useLiquid&&!presentationReady) {
-            val base=tintColor?:if(material==GlassMaterial.NAVIGATION)navigationTint else Color(0x66000000)
-            Box(Modifier.fillMaxSize().background(base.copy(alpha=base.alpha*opacity),RoundedCornerShape(cornerRadius))
+        val motion = Modifier.graphicsLayer {
+            if (useLiquid) {
+                scaleX = transform.scaleX
+                scaleY = transform.scaleY
+                translationX = transform.translationX * density.density
+                translationY = transform.translationY * density.density
+            }
+        }
+        if (custom != null && host != null) {
+            val gallery = material == GlassMaterial.GALLERY
+            val scene = if (gallery) Color.Black else scheme.background
+            val base = when {
+                gallery -> Color(0x66000000)
+                tintColor != null -> tintColor
+                navigationDark -> Color.Black.copy(alpha = .4f)
+                else -> Color(0xFFF5F5F5).copy(alpha = .42f)
+            }
+            val source = remember(host, scene) { NavigationBackdrop(host.layer, { host.origin }, scene) }
+            Box(Modifier.fillMaxSize().then(motion).controlLens(
+                custom, source, base.copy(alpha = base.alpha * opacity), RoundedCornerShape(cornerRadius),
+            ))
+        } else {
+            val pad=24.dp;val padding=with(density){pad.toPx()}
+            AndroidView(factory={GlassTextureView(it).apply {
+                onCaptureTarget={target->region.target=target;host?.request()}
+                onPresentationReady={presentationReady=it}
+            }},
+                modifier=Modifier.requiredSize(with(density){logicalSize.width.toDp()}+pad*2,with(density){logicalSize.height.toDp()}+pad*2)
+                    .onGloballyPositioned { origin=it.positionInRoot();viewportSize=it.size
+                        val bounds=Rect(origin,androidx.compose.ui.geometry.Size(it.size.width.toFloat(),it.size.height.toFloat()))
+                        if(region.bounds!=bounds){region.bounds=bounds;host?.request()} },
+                update={control->if(viewportSize.width>0 && logicalSize.width>0) {
+                    val inset=if(useLiquid)0f else 2*density.density
+                    val body=RectF(padding+inset,padding+inset,viewportSize.width-padding-inset,viewportSize.height-padding-inset)
+                    if(useLiquid) {
+                        val cx=body.centerX()+transform.translationX*density.density;val cy=body.centerY()+transform.translationY*density.density
+                        val bw=body.width()*transform.scaleX;val bh=body.height()*transform.scaleY
+                        body.set(cx-bw/2,cy-bh/2,cx+bw/2,cy+bh/2)
+                    }
+                    val style=if(material==GlassMaterial.NAVIGATION)GlassSurfaceStyle(navigationTint.toArgb(),blur=if(preferences.translucentNavigationGlass&&!navigationDark)6f else 2f,visibility=opacity,rimLight=if(navigationDark)0f else 1f)
+                    else GlassSurfaceStyle(0x66000000,32f,1.24f,.025f,if(useLiquid)2f else 2.5f*opacity,.25f,1.5f,
+                        visibility=opacity,legacyGallery=!useLiquid,oval=useLiquid && logicalSize.width==logicalSize.height)
+                    control.submit(GlassDrawRequest(origin,viewportSize.width,viewportSize.height,density.density,body,with(density){cornerRadius.toPx()},if(tintColor==null)style else style.copy(color=tintColor.toArgb()),touch=if(useLiquid&&interactive)GlassTouchFrame(touchPoint+Offset(padding,padding),touchIntensity,touchRadius) else null,sourceSize=host?.size,shapeScale=if(useLiquid)transform.scaleX to transform.scaleY else 1f to 1f))
+                }})
+            // The GPU's first pipeline creation can outlast the opening animation. Keep
+            // the existing material identifiable until TextureView presents a real frame.
+            // Legacy gallery already supplies its own static treatment below.
+            if(useLiquid&&!presentationReady) {
+                val base=tintColor?:if(material==GlassMaterial.NAVIGATION)navigationTint else Color(0x66000000)
+                Box(Modifier.fillMaxSize().background(base.copy(alpha=base.alpha*opacity),RoundedCornerShape(cornerRadius))
+                    .border(1.dp,Color.White.copy(alpha=.34f*opacity),RoundedCornerShape(cornerRadius)))
+            }
+            if(!useLiquid)Box(Modifier.fillMaxSize().padding(2.dp).background(Brush.linearGradient(listOf(Color(0xFFE0E0E0).copy(alpha=.30f*opacity),Color(0xFF9E9E9E).copy(alpha=.20f*opacity),Color(0xFF424242).copy(alpha=.36f*opacity))),RoundedCornerShape(cornerRadius))
                 .border(1.dp,Color.White.copy(alpha=.34f*opacity),RoundedCornerShape(cornerRadius)))
         }
-        if(!useLiquid)Box(Modifier.fillMaxSize().padding(2.dp).background(Brush.linearGradient(listOf(Color(0xFFE0E0E0).copy(alpha=.30f*opacity),Color(0xFF9E9E9E).copy(alpha=.20f*opacity),Color(0xFF424242).copy(alpha=.36f*opacity))),RoundedCornerShape(cornerRadius))
-            .border(1.dp,Color.White.copy(alpha=.34f*opacity),RoundedCornerShape(cornerRadius)))
-        Box(Modifier.fillMaxSize().graphicsLayer {
-            if(useLiquid){scaleX=transform.scaleX;scaleY=transform.scaleY;translationX=transform.translationX*density.density;translationY=transform.translationY*density.density}
-        },contentAlignment=Alignment.Center,content=content)
+        Box(Modifier.fillMaxSize().then(motion),contentAlignment=Alignment.Center,content=content)
     }
 }
 

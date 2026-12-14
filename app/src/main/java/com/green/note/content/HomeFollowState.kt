@@ -68,7 +68,7 @@ private suspend fun homeFollowPage(api: ContentApi, route: String, page: Int, fi
 @Stable
 internal class OfficialHomeFollowState(private val api: ContentApi, val route: String, private val owner: String,
     private val now: () -> Long = System::currentTimeMillis) {
-    val scroll = LazyListState()
+    val scroll = lucentListState()
     var rows by mutableStateOf<List<JSONObject>>(emptyList()); private set
     var selected by mutableStateOf("circle"); private set
     var cards by mutableStateOf<List<JSONObject>>(emptyList()); private set
@@ -182,7 +182,7 @@ internal fun followTimestamp(feed: JSONObject): Long {
 @Stable
 internal class LocalHomeFollowState(private val api: ContentApi, val source: LocalFollowSource,
     private val now: () -> Long = System::currentTimeMillis) {
-    val scroll = LazyListState()
+    val scroll = lucentListState()
     var rows by mutableStateOf<List<JSONObject>>(emptyList()); private set
     var userIds by mutableStateOf(source.userIds); private set
     var loading by mutableStateOf(false); private set

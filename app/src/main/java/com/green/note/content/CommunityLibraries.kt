@@ -66,7 +66,7 @@ internal fun CommunityLibraryScreen(api: ContentApi, kind: String, uid: String, 
         ContentListState { page, first, last -> repo.page(ContentRequest(route.path, mapOf("uid" to effectiveUid) + if (kind == "history") mapOf("type" to "feed") else emptyMap()), page, first, last) }
     }
     val display = remember(state.rows, query) { state.rows.filter { communityLibraryMatches(it, query) } }
-    val scroll = rememberLazyListState(); val scope = rememberCoroutineScope()
+    val scroll = if (kind == "history") rememberLucentListState() else rememberLazyListState(); val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val keyboard = LocalSoftwareKeyboardController.current
     val currentState by rememberUpdatedState(state)

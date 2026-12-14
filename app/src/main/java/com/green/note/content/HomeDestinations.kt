@@ -65,7 +65,7 @@ private fun HomeDestinationContent(api: ContentApi, kind: String, title: String,
             val result = if (source == route && page == 1) root ?: repo.page(contentRequest(source), page) else repo.page(contentRequest(source), page, first, last)
             result.copy(rows = result.rows.filter { it.text("entityTemplate") !in setOf("configCard", "sponsorCard", "noMoreDataCard", "fabCard", "iconTabLinkGridCard") }.mapIndexed { index, row -> decorate(row, (page - 1) * 20 + index + 1) })
         } }
-        key(source, revision) { ContentList(api, state, onOpen, onUser, onLink, onGallery, onLike, onMore) }
+        key(source, revision) { ContentList(api, state, onOpen, onUser, onLink, onGallery, onLike, onMore, scroll = rememberLucentListState()) }
     }
     val dark = MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f
     com.green.note.ui.GlassBackdropHost(modifier = Modifier.fillMaxSize(), content = {

@@ -254,7 +254,7 @@ internal fun TopicScreen(api: ContentApi, tag: String, onOpen: (JSONObject) -> U
                             result.copy(rows = normalizeSpecializedCards(rows.map { JSONObject(it.toString()).put("_composeCardContext", if (system) "system" else "api").put("_selectedSortTitle", selection?.second.orEmpty()) }))
                         }
                     }
-                    ContentList(api, state, { entity -> if (entity.optBoolean("_composeSortRequest")) routes[page] = entity.text("url") to entity.text("title") else onOpen(entity) }, onUser, onLink, onGallery, onLike, onMore, loadInitially = false)
+                    ContentList(api, state, { entity -> if (entity.optBoolean("_composeSortRequest")) routes[page] = entity.text("url") to entity.text("title") else onOpen(entity) }, onUser, onLink, onGallery, onLike, onMore, scroll = rememberLucentListState(), loadInitially = false)
                 }
             }
         }

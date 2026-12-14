@@ -78,7 +78,7 @@ internal suspend fun clearHomeFeedCache(context: Context) = withContext(Dispatch
 @Stable
 internal class HomeFeedState(private val api: ContentApi, val channelId: String, route: String,
     private val cache: HomeHeadlineCache? = null) {
-    val scroll = LazyListState()
+    val scroll = lucentListState()
     private val owner = api.imageCacheScope()
     private val cacheScope = api.headlineCacheScope()
     var route by mutableStateOf(route); private set

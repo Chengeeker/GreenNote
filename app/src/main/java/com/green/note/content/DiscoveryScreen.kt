@@ -7,7 +7,6 @@ import com.green.note.ui.tapClickable as clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -78,7 +77,7 @@ internal fun DiscoveryScreen(api: ContentApi, state: DiscoveryState, onOpen: (JS
     onCoolPictureGallery: (List<String>, Int, JSONObject) -> Unit, onLike: (JSONObject) -> Unit, onMore: (JSONObject) -> Unit) {
     val scope = rememberCoroutineScope(); val list = state.list
     val pictures = state.title == "酷图"; val waterfall = pictures || state.title in setOf("二手", "商家")
-    val scroll = rememberLazyListState()
+    val scroll = rememberLucentListState()
     com.green.note.ui.ReviewScrollActivity(scroll)
     val session = LocalContentSession.current; val login = LocalContentLogin.current
     var subscriptions by remember { mutableStateOf<List<JSONObject>>(emptyList()) }; var subscriptionsMore by remember { mutableStateOf(false) }; var subscriptionError by remember { mutableStateOf<String?>(null) }

@@ -110,7 +110,7 @@ internal fun SearchResultsScreen(api: ContentApi, initialQuery: String, initialT
                 val firstFeed = remember(state.rows) { state.rows.firstOrNull(::searchFeedEntity) }
                 val changeSort:(String)->Unit={if(type=="all")allSort=it else feedSort=it}
                 saved.SaveableStateProvider(listKey) {
-                    ContentList(api,state,open,onUser,onLink,onGallery,onLike,onMore,
+                    ContentList(api,state,open,onUser,onLink,onGallery,onLike,onMore,scroll=rememberLucentListState(),
                         header=if(type=="feed" || type=="all" && (!combined || state.rows.isEmpty())) ({ SearchFeedHeader(sort,changeSort,if(type=="feed")filter else null,{filter=it}) }) else null,
                         itemContent={row ->
                             if(combined && row===firstFeed)SearchFeedHeader(sort,changeSort,null,{})

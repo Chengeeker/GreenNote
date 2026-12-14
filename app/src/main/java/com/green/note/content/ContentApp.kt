@@ -515,7 +515,7 @@ fun ContentApp(
                 key(key) { ContentList(api, state, { row ->
                     if (row.optBoolean("_composeFollowRetry")) scope.launch { state.load(true) }
                     else if (row.optBoolean("_composeSortRequest") || row.optBoolean("_composeDiscoverySelect")) sortRoutes[key] = row.text("url") to row.text("title") else openEntity(row)
-                }, onUser, ::openLink, onOpenGallery, ::like, { moreRow = it }, contentPadding = PaddingValues(bottom = if (current == null) 92.dp else 0.dp), endText = if (key == "digital:1") "没有更多了" else "", refreshTextDimension = if (key == "digital:1") with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() } - 80.dp else null, loadInitially = false) }
+                }, onUser, ::openLink, onOpenGallery, ::like, { moreRow = it }, scroll = rememberLucentListState(), contentPadding = PaddingValues(bottom = if (current == null) 92.dp else 0.dp), endText = if (key == "digital:1") "没有更多了" else "", refreshTextDimension = if (key == "digital:1") with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() } - 80.dp else null, loadInitially = false) }
             }
             if (current == null) {
                 mainPageHolder.SaveableStateProvider("main:$selected") {

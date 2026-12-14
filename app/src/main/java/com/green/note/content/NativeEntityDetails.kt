@@ -187,7 +187,7 @@ private fun NativeAppDetail(api: ContentApi, id: String, onLink: (String) -> Uni
     var sort by remember(id) { mutableStateOf("lastupdate_desc") }
     var attempt by remember(id) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val scroll = rememberLazyListState()
+    val scroll = rememberLucentListState()
     com.green.note.ui.ReviewScrollActivity(scroll)
     val repo = remember(api) { ContentRepository(api) }
     val packageName = data?.text("apkname", "packageName", "package_name", "apk_name", "pn").orEmpty().ifEmpty { id }
@@ -481,7 +481,7 @@ private fun NativeProductDetail(api: ContentApi, id: String, onLink: (String) ->
     val configCache = remember(api, id) { mutableStateMapOf<String, List<Pair<String, String?>>>() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val scroll = rememberLazyListState()
+    val scroll = rememberLucentListState()
     com.green.note.ui.ReviewScrollActivity(scroll)
     val compact by remember { derivedStateOf { scroll.firstVisibleItemIndex > 0 } }
     val tabs = remember(detail) { productDetailTabs(detail?.optJSONArray("tabList"), id) }

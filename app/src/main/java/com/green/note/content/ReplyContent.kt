@@ -310,7 +310,7 @@ private fun ReplyThread(api: ContentApi, root: JSONObject, onUser: (String) -> U
                         com.green.note.ui.ReviewTextButton(onClick = onCloseAll) { Text("查看原动态") }; Spacer(Modifier.width(8.dp))
                     }
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
-                    ContentList(api, state, {}, onUser, onLink, onGallery, {}, {}, commentErrors = true, loadInitially = false, itemContent = { row -> ReplyRow(api, row, onUser, onLink, onGallery, authorUid = authorUid, onReplyRequest = onReplyRequest, onDeleteRequest = onDeleteRequest, onCloseAllThreads = onCloseAll) }, header = {
+                    ContentList(api, state, {}, onUser, onLink, onGallery, {}, {}, scroll = rememberLucentListState(), commentErrors = true, loadInitially = false, itemContent = { row -> ReplyRow(api, row, onUser, onLink, onGallery, authorUid = authorUid, onReplyRequest = onReplyRequest, onDeleteRequest = onDeleteRequest, onCloseAllThreads = onCloseAll) }, header = {
                         Surface(color = if (dark) Color(0xFF2A2A2A) else MaterialTheme.colorScheme.surfaceContainerHigh) { ReplyRow(api, root, onUser, onLink, onGallery, nested = true, authorUid = authorUid, onReplyRequest = onReplyRequest, onDeleteRequest = onDeleteRequest, onCloseAllThreads = onCloseAll) }
                     })
                 }

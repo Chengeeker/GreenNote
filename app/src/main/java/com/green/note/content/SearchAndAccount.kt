@@ -89,7 +89,7 @@ internal fun MarketListScreen(api: ContentApi, route: String, onEntity: (JSONObj
             }
         }
     }
-    key(source) { ContentList(api,state,onEntity,onUser,onLink,onGallery,onLike,onMore,itemContent={row->
+    key(source) { ContentList(api,state,onEntity,onUser,onLink,onGallery,onLike,onMore,scroll=rememberLucentListState(),itemContent={row->
         if(row.text("entityTemplate")=="selectorLinkCard")Selector(row.optJSONArray("entities").objects())
         else MarketCard(api,row,onEntity,onUser,onLink,onGallery,onLike,onMore)
     },header=if(selectors.isEmpty())null else { { Selector(runCatching{org.json.JSONArray(selectors).objects()}.getOrDefault(emptyList()),true) } }) }

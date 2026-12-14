@@ -67,7 +67,7 @@ internal fun ActivityTabBody(api: ContentApi, tab: JSONObject, onOpen: (JSONObje
             loaded.copy(rows = loaded.rows.filter { visibleActivityRow(it, sortCard != null) })
         }
     }
-    ContentList(api, state, onOpen, onUser, onLink, onGallery, onLike, onMore,
+    ContentList(api, state, onOpen, onUser, onLink, onGallery, onLike, onMore, scroll = rememberLucentListState(),
         itemContent = { row ->
             if (row.text("entityTemplate") == "sortSelectCard") SortHeader(row)
             else EntityRow(api, if (row.text("entityType") == "feed") JSONObject(row.toString()).put("_composeOfficialLayout", true) else row,

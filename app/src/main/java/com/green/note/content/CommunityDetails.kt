@@ -216,7 +216,7 @@ private fun CommunityDetailContent(api: ContentApi, kind: String, id: String, on
             kind == "goods" || kind == "anylist" -> GoodsRankingContent(api, row, complete = complete, error = failure, onReload = ::retryDetail, onComments = onComments, onUser = onUser, onLink = onLink)
             kind == "live" -> Column(Modifier.verticalScroll(rememberReviewScrollState())) { Header() }
             kind == "album" && tab == 0 -> Column(Modifier.verticalScroll(rememberReviewScrollState())) { Header(); (row.optJSONArray("apkRows") ?: row.optJSONArray("apkList") ?: row.optJSONArray("apks")).objects().forEach { EntityRow(api, it, onOpen, onUser, onLink, onGallery, onLike, onMore) } }
-            else -> ContentList(api, state, onOpen, onUser, onLink, onGallery, onLike, onMore, itemContent = if (kind == "collection") ({ item ->
+            else -> ContentList(api, state, onOpen, onUser, onLink, onGallery, onLike, onMore, scroll = rememberLucentListState(), itemContent = if (kind == "collection") ({ item ->
                 Box(Modifier.pointerInput(item.text("itemId", "item_id"), owner) { if (owner && item.text("itemId", "item_id").isNotEmpty()) detectTapGestures(onLongPress = { removeItem = item }) }) {
                     EntityRow(api, JSONObject(item.toString()).put("_composeOfficialLayout", true), onOpen, onUser, onLink, onGallery, onLike, onMore)
                 }

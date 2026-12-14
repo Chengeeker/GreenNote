@@ -316,7 +316,7 @@ internal fun UserScreen(api: ContentApi, uid: String, onOpen: (JSONObject) -> Un
                             val state = lists.getOrPut(index) { ContentListState { page, first, last -> repository.page(request.copy(query = query), page, first, last) } }
                             val isFeed = index == 1
                             val feedCount = profile?.text("feed_num", "feedNum", "feednum", "feeds").orEmpty()
-                            ContentList(api, state, onOpen, onUser, onLink, onGallery, onLike, onMore, flingBehavior = profileFling,
+                            ContentList(api, state, onOpen, onUser, onLink, onGallery, onLike, onMore, scroll = if (isFeed) rememberLucentListState() else rememberLazyListState(), flingBehavior = profileFling,
                                 header = if (isFeed) ({
                                     Text(if (feedCount.isEmpty()) "全部动态" else "全部动态 ($feedCount)",
                                         Modifier.padding(start = 16.dp, top = 6.dp, bottom = 2.dp), fontSize = 12.sp, lineHeight = 16.sp,

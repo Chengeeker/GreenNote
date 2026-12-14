@@ -166,7 +166,7 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
             targetReply = normalizeReply(row, id); targetFailure = null
         } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { targetFailure = "目标评论加载失败：${error.message}" }
     }
-    val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
+    val scroll = rememberLucentListState()
     val commentsIndex = if (parts.isEmpty()) 1 else parts.size + 2
     val articleImages = remember(parts) { parts.filter { it.type == "image" }.map { it.url } }
     val articleIndices = remember(parts) { articleImageIndices(parts) }

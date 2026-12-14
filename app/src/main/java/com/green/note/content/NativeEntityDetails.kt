@@ -233,7 +233,7 @@ private fun NativeAppDetail(api: ContentApi, id: String, onLink: (String) -> Uni
             Text(data?.text("title", "shorttitle", "name").orEmpty().ifEmpty { "应用详情" }, color = onAccent, fontSize = 18.sp, fontWeight = com.green.note.ui.adjustedWeight(700), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         ReviewRefreshBox(isRefreshing = loading && attempt > 0 && data != null || list.refreshing, failed = error != null || list.error != null, onRefresh = { attempt++; scope.launch { if (tab != "details") list.load(true) } }, modifier = Modifier.weight(1f)) {
-            LazyColumn(state = scroll, contentPadding = PaddingValues(bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()), modifier = Modifier.fillMaxSize()) {
+            LazyColumn(state = scroll, contentPadding = PaddingValues(bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()), modifier = Modifier.fillMaxSize().smoothFeedTail(scroll)) {
                 if (data == null) item { LoadingFailure(loading, error, modifier = Modifier.fillParentMaxHeight()) { attempt++ } }
                 data?.let { value ->
                     item { AppDetailHeader(api, value, detail?.icon, related, relatedError, relatedLoading, accent, onAccent, card, onGallery, onOpen) { scope.launch { loadRelated() } } }

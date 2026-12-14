@@ -32,13 +32,15 @@ internal fun ContentList(api: ContentApi, state: ContentListState, onOpen: (JSON
     onMore: (JSONObject) -> Unit, modifier: Modifier = Modifier,
     itemContent: (@Composable (JSONObject) -> Unit)? = null, indexedItemContent: (@Composable (Int, JSONObject) -> Unit)? = null, beforeRows: (@Composable () -> Unit)? = null,
     initialBodyAnchor: Boolean = false, bodyAnchorIndex: Int = 1, lazyItemCount: Int = 0, lazyContent: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
-    contentPadding: PaddingValues? = null, scroll: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), selectable: Boolean = false,
+    contentPadding: PaddingValues? = null, scroll: androidx.compose.foundation.lazy.LazyListState? = null, selectable: Boolean = false,
     refreshAction: (() -> Unit)? = null, emptyContent: (@Composable () -> Unit)? = null, endText: String = "", showAccessErrors: Boolean = true, commentErrors: Boolean = false, emptyHeightFraction: Float? = null,
     refreshShowText: Boolean = true, refreshTextDimension: androidx.compose.ui.unit.Dp? = null,
-    flingBehavior: androidx.compose.foundation.gestures.FlingBehavior = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior(),
+    flingBehavior: androidx.compose.foundation.gestures.FlingBehavior? = null,
     loadInitially: Boolean = true, fallbackRows: List<JSONObject> = emptyList(),
     accessErrorContent: (@Composable (Boolean, () -> Unit) -> Unit)? = null, header: (@Composable () -> Unit)? = null) {
-    com.green.note.ui.ReviewScrollActivity(scroll)
+    val listState = scroll ?: rememberLazyListState()
+    val fling = flingBehavior ?: androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
+    com.green.note.ui.ReviewScrollActivity(listState)
     val scope = rememberCoroutineScope()
     val deviceRecovery = LocalCommentDeviceRecovery.current.takeIf { commentErrors }
     val importing = deviceRecovery?.importing == true
@@ -51,7 +53,7 @@ internal fun ContentList(api: ContentApi, state: ContentListState, onOpen: (JSON
     val recoveryBeforeRows = commentErrors && state.accessRestricted
     val listPadding = contentPadding ?: if (displayedRows.isEmpty()) PaddingValues(0.dp) else PaddingValues(top = if (header == null) 10.dp else 0.dp, bottom = 24.dp)
     var anchored by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(initialBodyAnchor, bodyAnchorIndex, recoveryBeforeRows) { if (initialBodyAnchor && !anchored) { scroll.scrollToItem(if (header == null) 0 else bodyAnchorIndex + if (recoveryBeforeRows) 1 else 0); anchored = true } }
+    LaunchedEffect(initialBodyAnchor, bodyAnchorIndex, recoveryBeforeRows) { if (initialBodyAnchor && !anchored) { listState.scrollToItem(if (header == null) 0 else bodyAnchorIndex + if (recoveryBeforeRows) 1 else 0); anchored = true } }
     LaunchedEffect(state, loadInitially, importing, importRevision) {
         if (importing) return@LaunchedEffect
         val imported = handledImportRevision != importRevision
@@ -60,15 +62,17 @@ internal fun ContentList(api: ContentApi, state: ContentListState, onOpen: (JSON
         if (loadInitially && imported) state.load(true)
         else if (loadInitially && state.needsInitialLoad && state.error == null) state.load(refresh = state.rows.isNotEmpty())
     }
-    LaunchedEffect(state, scroll, lazyItemCount, header != null, beforeRows != null, recoveryBeforeRows, importing) {
+    LaunchedEffect(state, listState, lazyItemCount, header != null, beforeRows != null, recoveryBeforeRows, importing) {
         if (importing) return@LaunchedEffect
-        snapshotFlow { Triple(scroll.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0, state.rows.size, state.busy) }.distinctUntilChanged().collect { (last, count, busy) ->
+        snapshotFlow { Triple(listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0, state.rows.size, state.busy) }.distinctUntilChanged().collect { (last, count, busy) ->
             val leading = lazyItemCount + (if (header == null) 0 else 1) + (if (beforeRows == null) 0 else 1) + (if (recoveryBeforeRows) 1 else 0)
             if (!busy && count > 0 && last >= leading + count - 3 && state.more && state.error == null) state.load()
         }
     }
     com.green.note.ui.ReviewRefreshBox(isRefreshing = state.refreshing, onRefresh = { if (!importing) { if (refreshAction != null) refreshAction() else scope.launch { state.load(true) } } }, modifier = modifier.fillMaxSize(), failed = state.error != null, showText = refreshShowText, textDimension = refreshTextDimension) {
-        val list: @Composable () -> Unit = { LazyColumn(state = scroll, modifier = Modifier.fillMaxSize(), contentPadding = listPadding, flingBehavior = flingBehavior) {
+        val size = Modifier.fillMaxSize()
+        val listModifier = if (scroll != null && flingBehavior == null) size.smoothFeedTail(listState) else size
+        val list: @Composable () -> Unit = { LazyColumn(state = listState, modifier = listModifier, contentPadding = listPadding, flingBehavior = fling) {
             if (header != null) item { header() }
             lazyContent?.invoke(this)
             if (recoveryBeforeRows) item(key = "comment:recovery") {

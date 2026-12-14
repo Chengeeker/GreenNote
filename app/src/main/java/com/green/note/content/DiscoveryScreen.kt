@@ -140,7 +140,7 @@ internal fun DiscoveryScreen(api: ContentApi, state: DiscoveryState, onOpen: (JS
             onNearEnd = { if(list.rows.isNotEmpty() && list.error==null && !list.busy)scope.launch{list.load()} },
             modifier = Modifier.fillMaxSize(), horizontalSpacing = if (state.title == "二手") 4.dp else 8.dp,
             verticalSpacing = 0.dp, contentPadding = PaddingValues(horizontal = if (state.title == "二手") 4.dp else 8.dp)
-        ) else LazyColumn(state=scroll,modifier=Modifier.fillMaxSize()) {
+        ) else LazyColumn(state=scroll,modifier=Modifier.fillMaxSize().smoothFeedTail(scroll)) {
             item(key="headers"){Headers()}
             items(display,key={"body:${entityKey(it.first.first())}:${it.second}"}) { (rows,image) -> val row=rows.first()
                 when {

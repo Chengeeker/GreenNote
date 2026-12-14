@@ -74,7 +74,7 @@ internal fun HomeFeedScreen(api: ContentApi, state: HomeFeedState, onOpen: (JSON
         return
     }
     ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.fillMaxSize(), failed = state.error != null) {
-        LazyColumn(state = state.scroll, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = topPadding + 2.dp, bottom = bottom)) {
+        LazyColumn(state = state.scroll, modifier = Modifier.fillMaxSize().smoothFeedTail(state.scroll), contentPadding = PaddingValues(top = topPadding + 2.dp, bottom = bottom)) {
             if (state.channelId in setOf("headline", "hot", "tutorial", "video") || state.cards.isNotEmpty()) item("home-header") {
                 HomeFeedHeader(api, state.channelId, state.cards, state.activeIndex, { item, index -> scope.launch { state.select(item, index) } }, onOpen)
             }

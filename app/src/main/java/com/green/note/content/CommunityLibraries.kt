@@ -110,7 +110,8 @@ internal fun CommunityLibraryScreen(api: ContentApi, kind: String, uid: String, 
                 } else CommunityFormField(draft, { draft = it }, "筛选已加载内容", prefixIcon = "search", onSubmit = { submit() })
             }
             ReviewRefreshBox(state.refreshing, { scope.launch { state.load(true) } }, Modifier.weight(1f), failed = state.error != null) {
-                LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(top = if (display.isEmpty()) 0.dp else 10.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
+                val modifier = Modifier.fillMaxSize()
+                LazyColumn(if (kind == "history") modifier.smoothFeedTail(scroll) else modifier, state = scroll, contentPadding = PaddingValues(top = if (display.isEmpty()) 0.dp else 10.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
                     items(display, key = ::entityKey) { item ->
                         if (kind == "history") Column(Modifier.padding(vertical = 8.dp)) {
                             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) { MaterialGlyph("history", size = 18.dp, color = scheme.primary); Spacer(Modifier.width(8.dp)); Text(relativeTime(item.text("dateline", "lastupdate"))) }

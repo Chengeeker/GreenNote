@@ -65,7 +65,7 @@ internal fun DiscoveryTemplateCard(api:ContentApi,row:JSONObject,onOpen:(JSONObj
         template=="iconminigridcard"->DiscoverySurface {DiscoveryHeading(row,onOpen);Spacer(Modifier.height(6.dp));GridRows(children,2,gap=0.dp){item,_->Row(Modifier.height(36.dp).fillMaxWidth().clickable(onClick=rememberHapticClick{onOpen(item)}),verticalAlignment=Alignment.CenterVertically){DiscoveryPicture(api,item,Modifier.size(20.dp),radius=4.dp);Spacer(Modifier.width(9.dp));Text(cardTitle(item),Modifier.weight(1f),fontSize=15.sp,maxLines=1,overflow=TextOverflow.Ellipsis)}}}
         template in setOf("imagesquarescrollcard","imagecarouselcard_1")-> {
             if(children.isNotEmpty()) {
-                val square=template=="imagesquarescrollcard";val width=with(LocalDensity.current){LocalWindowInfo.current.containerSize.width.toDp()}-16.dp
+                val square=template=="imagesquarescrollcard";val width=(com.green.note.ui.LocalReaderWidth.current ?: with(LocalDensity.current){LocalWindowInfo.current.containerSize.width.toDp()})-16.dp
                 val image=children.first().text("pic","logo");val ratio=if(channel=="酷品"&&Regex("@\\d+x\\d+").containsMatchIn(image))bannerAspectRatio(image,false) else configuredCardRatio(row)
                 LazyRow(Modifier.padding(bottom=8.dp).height(if(square)68.dp else width/ratio),contentPadding=PaddingValues(horizontal=8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){items(children){item->
                     Box(Modifier.width(if(square)68.dp else width).fillMaxHeight().clip(RoundedCornerShape(12.dp)).clickable(onClick=rememberHapticClick{onOpen(item)}),contentAlignment=Alignment.Center){DiscoveryPicture(api,item,Modifier.fillMaxSize(),ContentScale.Crop);if(square){Box(Modifier.fillMaxSize().background(Color(0x40000000)));Text(cardTitle(item),Modifier.padding(4.dp),fontSize=14.sp,fontWeight=FontWeight.SemiBold,color=Color.White,textAlign=TextAlign.Center,maxLines=2,overflow=TextOverflow.Ellipsis)}}
@@ -82,7 +82,7 @@ internal fun DiscoveryTemplateCard(api:ContentApi,row:JSONObject,onOpen:(JSONObj
                 Text(cardTitle(item),fontSize=14.sp,lineHeight=16.8.sp,maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
             }}
         }
-        template=="icongridcard"->DiscoverySurface {DiscoveryHeading(row,onOpen);Spacer(Modifier.height(10.dp));Row{children.take(4).forEach{item->Column(Modifier.width((with(LocalDensity.current){LocalWindowInfo.current.containerSize.width.toDp()}-40.dp)/4).clickable(onClick=rememberHapticClick{onOpen(item)}),horizontalAlignment=Alignment.CenterHorizontally){ContentAvatar(api,item.text("userAvatar","logo"),item.text("username","title"),48.dp){onOpen(item)};Spacer(Modifier.height(8.dp));Text(item.text("username","title"),fontSize=14.sp,maxLines=1,overflow=TextOverflow.Ellipsis)}}};Spacer(Modifier.height(4.dp))}
+        template=="icongridcard"->DiscoverySurface {DiscoveryHeading(row,onOpen);Spacer(Modifier.height(10.dp));Row{children.take(4).forEach{item->Column(Modifier.width(((com.green.note.ui.LocalReaderWidth.current ?: with(LocalDensity.current){LocalWindowInfo.current.containerSize.width.toDp()})-40.dp)/4).clickable(onClick=rememberHapticClick{onOpen(item)}),horizontalAlignment=Alignment.CenterHorizontally){ContentAvatar(api,item.text("userAvatar","logo"),item.text("username","title"),48.dp){onOpen(item)};Spacer(Modifier.height(8.dp));Text(item.text("username","title"),fontSize=14.sp,maxLines=1,overflow=TextOverflow.Ellipsis)}}};Spacer(Modifier.height(4.dp))}
         template=="messagecard"->DiscoverySurface(PaddingValues(12.dp),color=if(channel=="二手"&&discoverySurface()==Color(0xFF1E1E1E))Color(0xFF0B201D) else discoverySurface()){ContentRichText(row.text("description","title"),onLink=onLink,fontSize=14.sp,lineHeight=17.5.sp)}
         template=="iconlistcard"&&children.any{it.text("entityType")=="goodsList"}->Column{children.forEach{DiscoveryGoodsBanner(api,it,onOpen)}}
         template=="unlogincard"->DiscoverySurface {Row(Modifier.fillMaxWidth().clickable(onClick=rememberHapticClick{AppToastState().showSnackbar("请先使用酷安账号登录")}).padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){Text("我订阅的看看号",Modifier.weight(1f),fontSize=17.sp);MaterialGlyph("chevron_right")}}
@@ -104,7 +104,7 @@ private fun DiscoverySelector(row:JSONObject,onOpen:(JSONObject)->Unit) {
 
 @Composable
 private fun DiscoveryGoodsCarousel(api:ContentApi,row:JSONObject,onOpen:(JSONObject)->Unit) {
-    val width=((with(LocalDensity.current){LocalWindowInfo.current.containerSize.width.toDp().value}-56f)/3).coerceIn(96f,160f).dp;val scale=LocalDensity.current.fontScale
+    val width=(((com.green.note.ui.LocalReaderWidth.current?.value ?: with(LocalDensity.current){LocalWindowInfo.current.containerSize.width.toDp().value})-56f)/3).coerceIn(96f,160f).dp;val scale=LocalDensity.current.fontScale
     DiscoverySurface(PaddingValues(start=12.dp,top=8.dp,end=12.dp,bottom=10.dp),RoundedCornerShape(18.dp)){DiscoveryHeading(row,onOpen,true);Spacer(Modifier.height(8.dp));LazyRow(Modifier.height(width+(7+13*scale*2.4f+5+14*scale*1.5f+8+32).dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){items(cardChildren(row)){DiscoveryGoodsTile(api,it,onOpen,Modifier.width(width))}}}
 }
 

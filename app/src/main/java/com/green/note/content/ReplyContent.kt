@@ -60,15 +60,27 @@ internal val LocalReplyReactions = staticCompositionLocalOf<ReplyReactionStore?>
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReplyComposer(api: ContentApi, feedId: String, replyId: String, draft: ReplyDraft, onDismiss: () -> Unit, onSent: () -> Unit, actionScope: kotlinx.coroutines.CoroutineScope) {
+internal fun ReplyComposer(api: ContentApi, feedId: String, replyId: String, fallbackDraft: ReplyDraft, onDismiss: () -> Unit, onSent: () -> Unit, actionScope: kotlinx.coroutines.CoroutineScope) {
     val session = LocalContentSession.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val owner = remember { api.imageCacheScope() }
     var target by remember(replyId) { mutableStateOf(replyId) }
+    val drafts = LocalFeedDrafts.current
+    val draft = remember(drafts, feedId, replyId) {
+        if (drafts == null || feedId.isEmpty()) fallbackDraft
+        else drafts.getOrPut(feedId to replyId) { ReplyDraft() }
+    }
+    DisposableEffect(draft) {
+        onDispose {
+            if (!draft.sending && draft.message.text.isEmpty() && draft.image.isEmpty()) drafts?.remove(feedId to replyId)
+        }
+    }
     val busy = draft.sending
     val toast = remember { com.green.note.ui.AppToastState() }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val paneWidth = com.green.note.ui.LocalRightPane.current ?: windowWidth
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var emojiSelection by remember { mutableStateOf<TextRange?>(null) }
     val emoji = emojiSelection != null
@@ -85,6 +97,8 @@ internal fun ReplyComposer(api: ContentApi, feedId: String, replyId: String, dra
     } }
     com.green.note.ui.ReviewModalBottomSheet(
         onDismissRequest = { if (!busy) onDismiss() }, sheetState = sheet,
+        sheetMaxWidth = minOf(paneWidth, 640.dp),
+        modifier = Modifier.absoluteOffset(x = (windowWidth - paneWidth) / 2),
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {

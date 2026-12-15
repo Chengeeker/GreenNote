@@ -8,8 +8,8 @@ internal data class DiscoveryTile(val row: JSONObject, val imageIndex: Int) {
     val ratio: Float get() = discoveryPictureRatio(row, urls.getOrNull(imageIndex).orEmpty())
 }
 
-internal fun discoveryLanes(rows: List<JSONObject>, pictures: Boolean): List<List<DiscoveryTile>> {
-    val lanes = List(if (pictures) 3 else 2) { mutableListOf<DiscoveryTile>() }
+internal fun discoveryLanes(rows: List<JSONObject>, pictures: Boolean, columns: Int = if (pictures) 3 else 2): List<List<DiscoveryTile>> {
+    val lanes = List(columns.coerceAtLeast(1)) { mutableListOf<DiscoveryTile>() }
     val heights = DoubleArray(lanes.size)
     rows.forEachIndexed { index, row ->
         if (pictures) {
@@ -20,7 +20,7 @@ internal fun discoveryLanes(rows: List<JSONObject>, pictures: Boolean): List<Lis
                 lanes[lane].add(tile)
                 heights[lane] += 1.0 / tile.ratio
             }
-        } else lanes[index % 2].add(DiscoveryTile(row, 0))
+        } else lanes[index % lanes.size].add(DiscoveryTile(row, 0))
     }
     return lanes
 }

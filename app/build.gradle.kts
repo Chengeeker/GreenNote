@@ -17,8 +17,8 @@ android {
         applicationId = "com.green.note"
         minSdk = 24
         targetSdk = 36
-        versionCode = 228
-        versionName = "2.1.12"
+        versionCode = 229
+        versionName = "2.2.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {
@@ -47,6 +47,7 @@ dependencies {
     implementation("com.github.QWEA0:liquidglass:v2.0.11")
     implementation(platform("androidx.compose:compose-bom:2026.02.00"))
     implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.window:window:1.5.1")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

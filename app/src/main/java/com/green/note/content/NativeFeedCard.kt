@@ -3,6 +3,9 @@ package com.green.note.content
 import com.green.note.ui.ReviewText as Text
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import com.green.note.ui.tapClickable as clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,9 +56,11 @@ internal fun NativeFeedCard(api:ContentApi,row:JSONObject,detail:Boolean,onOpen:
     val metadataColor = if (profileOnDark) Color(0xFF8E8E8E) else scheme.onSurfaceVariant
     val shape=RoundedCornerShape(if(profileCard || productDiscussion)12.dp else if(compact||price!=null)14.dp else 20.dp)
     val open=rememberHapticClick{onOpen(row)}
+    val selectedFeed = !detail && LocalSelectedFeed.current == row.text("id", "entityId")
     val outer=if(detail)Modifier else Modifier.padding(horizontal=feedCardMargin,vertical=4.dp).shadow(if(profileCard||productDiscussion||compact||price!=null)0.dp else 1.dp,shape,clip=false).background(color,shape).clickable(onClick=open)
     val pinned = profileCard && row.text("is_top", "istop", "isTop") in setOf("1", "true")
-    Column(outer.fillMaxWidth()) {
+    Column(outer.fillMaxWidth().then(if (selectedFeed) Modifier.border(2.dp, scheme.primary, shape)
+        .semantics { selected = true } else Modifier)) {
     if (pinned) {
         val pinColor = Color(0xFFDC5342)
         Row(Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {

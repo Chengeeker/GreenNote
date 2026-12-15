@@ -127,7 +127,13 @@ internal fun DiscoveryScreen(api: ContentApi, state: DiscoveryState, onOpen: (JS
         }
         Spacer(Modifier.height(90.dp)); Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
     }
-    val lanes = remember(list.rows, pictures) { discoveryLanes(list.rows, pictures) }
+    val width = com.green.note.ui.LocalReaderWidth.current ?: 360.dp
+    val columns = when {
+        !waterfall || width < 600.dp -> if (pictures) 3 else 2
+        pictures -> (width.value / 160).toInt().coerceIn(4, 8)
+        else -> (width.value / 216).toInt().coerceIn(3, 6)
+    }
+    val lanes = remember(list.rows, pictures, columns) { discoveryLanes(list.rows, pictures, columns) }
     val tiles = remember(lanes) { lanes.flatten().associateBy { it.key } }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val dark = MaterialTheme.colorScheme.surface.let { it.red + it.green + it.blue < 1.5f }

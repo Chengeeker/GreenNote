@@ -11,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,7 +47,11 @@ internal fun DiscoveryWaterfallCard(api:ContentApi,row:JSONObject,secondhand:Boo
     val dims=Regex("@(\\d+)x(\\d+)").find(image);val w=media.text("width").ifEmpty{dims?.groupValues?.get(1).orEmpty()}.toFloatOrNull();val h=media.text("height").ifEmpty{dims?.groupValues?.get(2).orEmpty()}.toFloatOrNull()
     val ratio=if(secondhand&&w!=null&&h!=null&&w>0&&h>0)(w/h).coerceIn(.65f,1.4f) else .75f
     val user=row.optJSONObject("userInfo")?:JSONObject();val username=row.text("username").ifEmpty{user.text("username")};val avatar=row.text("userAvatar").ifEmpty{user.text("userAvatar")}
-    Column(Modifier.padding(bottom=if(secondhand)4.dp else 8.dp).fillMaxWidth().clip(RoundedCornerShape(if(secondhand)5.dp else 12.dp)).background(discoverySurface()).clickable(onClick=rememberHapticClick{onOpen(row)})) {
+    Column(Modifier.padding(bottom=if(secondhand)4.dp else 8.dp).fillMaxWidth().clip(RoundedCornerShape(if(secondhand)5.dp else 12.dp)).background(discoverySurface())
+        .then(if (LocalSelectedFeed.current == row.text("id", "entityId")) Modifier
+            .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(if(secondhand)5.dp else 12.dp))
+            .semantics { selected = true } else Modifier)
+        .clickable(onClick=rememberHapticClick{onOpen(row)})) {
         Box(Modifier.fillMaxWidth().aspectRatio(ratio)) {
             if(image.isNotEmpty())DiscoveryImage(api,image,null,Modifier.fillMaxSize())
             if(!secondhand&&row.text("media_type")=="2")Box(Modifier.padding(start=8.dp,top=8.dp).size(21.dp).background(Color(0x66000000),RoundedCornerShape(99.dp)),contentAlignment=Alignment.Center){MaterialGlyph("play_arrow_rounded",size=19.dp,color=Color.White)}

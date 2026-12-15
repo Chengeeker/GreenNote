@@ -196,13 +196,16 @@ internal fun ApplicationScreen(graph: AppGraph, preferences: AppPreferences, rep
                 })
         }
         }
-        StackedRoutes(routes, ::back, active = gallery == null && video == null && pendingCaptcha == null) { pageRoute ->
+        StackedRoutes(routes, ::back, active = gallery == null && video == null && pendingCaptcha == null,
+            splitAfter = { path -> path.first() == "settings" && path[1] in setOf("personalization", "storage", "cache", "webdav", "notifications") },
+        ) { pageRoute ->
+            val settingsList = LocalListDetail.current != null
             when (pageRoute) {
                 "settings" -> SettingsScreen(::back, if (account.anonymous) "匿名登录" else if (account.authenticated) "账号登录" else "游客（未登录）",
                     account.authenticated, account.hasAccount, account.anonymous, onNavigate = { page -> when (page) {
                         SettingsDestination.ACCOUNT -> loginOptions = true
                         SettingsDestination.BLACKLIST -> openContent("blacklist", "屏蔽与黑名单")
-                        else -> push(page.name.lowercase())
+                        else -> if (settingsList) routes = arrayListOf("settings", page.name.lowercase()) else push(page.name.lowercase())
                     } }, onLogout = { task { try { graph.api.logoutRemote() } finally { graph.accounts.logout() } } }, working = working)
                 "personalization" -> PersonalizationScreen(preferences, { change -> scope.launch {
                     try { graph.settings.update(change) }

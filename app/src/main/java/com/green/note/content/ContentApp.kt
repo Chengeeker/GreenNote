@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import com.green.note.ui.LocalAppPreferences
 import com.green.note.ui.ActivePage
 import com.green.note.ui.StackedRoutes
+import com.green.note.ui.LocalListDetail
+import com.green.note.ui.LocalReaderWidth
 import com.green.note.account.LocalAvatar
 import com.green.note.media.DownloadScreen
 import androidx.lifecycle.Lifecycle
@@ -53,6 +55,8 @@ import coil.imageLoader
 import org.json.JSONObject
 
 private data class Channel(val title: String, val route: String)
+internal val LocalSelectedFeed = compositionLocalOf<String?> { null }
+internal val LocalFeedDrafts = staticCompositionLocalOf<MutableMap<Pair<String, String>, ReplyDraft>?> { null }
 private val digitalChannels = listOf(Channel("数码库", "/product/categoryList"), Channel("数码", "V10_DIGITAL_HOME"),
     Channel("手机", "V10_CHANNEL_SJB"), Channel("排行榜", "V10_CHANNEL_SMB_TOP"), Channel("系统", "V13_DIGITAL_ROM"),
     Channel("平板", "V15_PAD"), Channel("电脑", "V8_ZHUANTI_COMPUTER_20230413"))
@@ -116,6 +120,7 @@ fun ContentApp(
     var detailOpening by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var detailProgress by remember { mutableStateOf(false) }
     val currentOwner = api.imageCacheScope()
+    val drafts = remember(api, currentOwner) { linkedMapOf<Pair<String, String>, ReplyDraft>() }
     val preparedApps = remember(api, currentOwner) { linkedMapOf<String, PreparedAppDetail>() }
     val fastAppUpdates = remember(stack) { stack.any { JSONObject(it).text("type") in setOf("market", "market_list", "appmanager") } }
     val appManagement = rememberAppManagement(api, lifecycle, fastAppUpdates)
@@ -166,9 +171,10 @@ fun ContentApp(
         handledCommentImport = commentRecovery?.revision ?: 0
     }
     var publishPicker by remember { mutableStateOf(false) }
-    fun push(type: String, title: String = "", id: String = "", route: String = "") {
+    fun push(type: String, title: String = "", id: String = "", route: String = "", replaceDetail: Boolean = false) {
         if (route.length > 8192 || id.length > 1024 || title.length > 1024) { snackbar.showSnackbar("页面参数过长"); return }
-        stack = ArrayList((stack + JSONObject().put("type", type).put("title", title).put("id", id).put("route", route).toString()).takeLast(32))
+        val parent = if (replaceDetail) emptyList() else stack
+        stack = ArrayList((parent + JSONObject().put("type", type).put("title", title).put("id", id).put("route", route).toString()).takeLast(32))
     }
     fun back() { if (stack.isNotEmpty()) stack = ArrayList(stack.dropLast(1)) else selected = 0 }
     fun notice(text: String) { scope.launch { snackbar.showSnackbar(text) } }
@@ -293,14 +299,14 @@ fun ContentApp(
             else -> notice("不支持的链接")
         }
     }
-    fun openFeed(row: JSONObject, route: String = "") {
+    fun openFeed(row: JSONObject, route: String = "", fromList: Boolean = false) {
         val id = row.text("id", "entityId")
         if (id.isBlank()) return
         transientEntities["feed:$currentOwner:$id"] = row
         if (transientEntities.size > 64) transientEntities.remove(transientEntities.keys.first())
-        push("feed", "动态详情", id, route)
+        push("feed", "动态详情", id, route, replaceDetail = fromList)
     }
-    fun openEntity(row: JSONObject) {
+    fun navigateEntity(row: JSONObject, fromList: Boolean) {
         val templateRoute = contentTemplateListRoute(row)
         if (templateRoute.isNotEmpty()) { openList(row.text("goods_title", "title", "name", "username", "productName", "tag").ifEmpty { "酷安内容" }, "/v6/page/dataList?url=" + Uri.encode(templateRoute)); return }
         if (row.optBoolean("_composeInAppBrowser")) {
@@ -327,7 +333,7 @@ fun ContentApp(
                 parsed?.path == "/page/dataList" -> { openList(title.ifEmpty { "酷安内容" }, "/v6/page/dataList" + parsed.encodedQuery?.let { "?$it" }.orEmpty()); return }
             }
         }
-        if ((row.text("_composeQuestionId").isNotEmpty() || listOf(row.text("entityType", "entity_type"), row.text("feedType", "feed_type"), row.text("targetType")).any { it.contains("answer", true) }) && row.text("id", "entityId").isNotEmpty()) { openFeed(row, JSONObject().put("questionId", row.text("_composeQuestionId", "questionId", "question_id", "fid")).toString()); return }
+        if ((row.text("_composeQuestionId").isNotEmpty() || listOf(row.text("entityType", "entity_type"), row.text("feedType", "feed_type"), row.text("targetType")).any { it.contains("answer", true) }) && row.text("id", "entityId").isNotEmpty()) { openFeed(row, JSONObject().put("questionId", row.text("_composeQuestionId", "questionId", "question_id", "fid")).toString(), fromList); return }
         val topicTag = carouselTopicTag(row)
         if (topicTag.isNotEmpty() && !contentEntityIsFeed(row)) { openPreparedTopic(topicTag, row); return }
         if (row.optBoolean("_composeMarketList")) { push("market_list", row.text("title"), route = row.text("url")); return }
@@ -343,12 +349,12 @@ fun ContentApp(
         }
         val destination = contentEntityDestination(row)
         when (destination?.type) {
-            "feed" -> openFeed(JSONObject(row.toString()).put("id", destination.id))
+            "feed" -> openFeed(JSONObject(row.toString()).put("id", destination.id), fromList = fromList)
             "dyh", "collection" -> push("community", communityTitle(destination.type), destination.id, destination.type)
             "event" -> push("event", "活动详情", destination.id)
             "reply_thread" -> push("reply_thread", "评论详情", destination.id)
             "user" -> push("user", "个人主页", destination.id)
-            "product" -> push("product", row.text("title", "name"), destination.id)
+            "product" -> push("product", row.text("title", "name"), destination.id, replaceDetail = fromList)
             "apk" -> openAppDetail(destination.id, row.text("title", "name"))
             "topic" -> openPreparedTopic(destination.id, row)
             else -> {
@@ -389,9 +395,15 @@ fun ContentApp(
     BackHandler(detailOpening?.isActive == true) { detailOpening?.cancel() }
     val floatingNav = LocalAppPreferences.current.floatingNavBar
     val selectNav: (Int) -> Unit = { index ->
-        if (index == 2) { val denied = publishMenuDenied(session); if (denied == null) publishPicker = true else notice(denied) } else selected = index
+        if (index == 2) { val denied = publishMenuDenied(session); if (denied == null) publishPicker = true else notice(denied) } else {
+            if (index != selected) stack = arrayListOf()
+            selected = index
+        }
     }
     @Composable fun Page(current: JSONObject?) {
+        val paired = LocalListDetail.current != null
+        fun openEntity(row: JSONObject) = navigateEntity(row, paired)
+        val showNavigation = current == null && (!paired || !WindowInsets.isImeVisible)
         var moreRow by remember { mutableStateOf<JSONObject?>(null) }
     val preferences = LocalAppPreferences.current
     val isHomeFeed = current == null && selected == 0 &&
@@ -417,7 +429,7 @@ fun ContentApp(
             else -> ScaffoldDefaults.contentWindowInsets
         },
         snackbarHost = { com.green.note.ui.AppToastSink(snackbar) },
-        bottomBar = { if (current == null && !floatingNav) Box(Modifier.readingSlide(readingBars, top = false)) { bottomBar(selected, selectNav) } },
+        bottomBar = { if (showNavigation && !floatingNav) Box(Modifier.readingSlide(readingBars, top = false)) { bottomBar(selected, selectNav) } },
         topBar = {
             com.green.note.ui.ReviewToolbarIcons {
             val color = com.green.note.ui.LocalScaffoldColor.current
@@ -430,8 +442,8 @@ fun ContentApp(
                     Row(Modifier.fillMaxWidth().height(if (homeTabsVisible) 42.dp else 52.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (selected != 4) {
                             Box(Modifier.width(54.dp).padding(start = 14.dp), contentAlignment = Alignment.Center) {
-                            if (session.anonymous) LocalAvatar(session.avatar, session.username, Modifier.size(34.dp).clickable { selected = 4 })
-                            else ContentAvatar(api, session.avatar, session.username, 34.dp) { if (session.uid.isNotEmpty()) push("user", "个人主页", session.uid) else selected = 4 }
+                            if (session.anonymous) LocalAvatar(session.avatar, session.username, Modifier.size(34.dp).clickable { selectNav(4) })
+                            else ContentAvatar(api, session.avatar, session.username, 34.dp) { if (session.uid.isNotEmpty()) push("user", "个人主页", session.uid) else selectNav(4) }
                             }
                             Spacer(Modifier.width(8.dp))
                             Row(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(18.dp))
@@ -517,7 +529,7 @@ fun ContentApp(
                 key(key) { ContentList(api, state, { row ->
                     if (row.optBoolean("_composeFollowRetry")) scope.launch { state.load(true) }
                     else if (row.optBoolean("_composeSortRequest") || row.optBoolean("_composeDiscoverySelect")) sortRoutes[key] = row.text("url") to row.text("title") else openEntity(row)
-                }, onUser, ::openLink, onOpenGallery, ::like, { moreRow = it }, scroll = rememberLucentListState(), contentPadding = PaddingValues(bottom = if (current == null) 92.dp else 0.dp), endText = if (key == "digital:1") "没有更多了" else "", refreshTextDimension = if (key == "digital:1") with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() } - 80.dp else null, loadInitially = false) }
+                }, onUser, ::openLink, onOpenGallery, ::like, { moreRow = it }, scroll = rememberLucentListState(), contentPadding = PaddingValues(bottom = if (current == null) 92.dp else 0.dp), endText = if (key == "digital:1") "没有更多了" else "", refreshTextDimension = if (key == "digital:1") (LocalReaderWidth.current ?: 360.dp) - 80.dp else null, loadInitially = false) }
             }
             if (current == null) {
                 mainPageHolder.SaveableStateProvider("main:$selected") {
@@ -607,7 +619,7 @@ fun ContentApp(
         }
     }
     }, overlay = {
-        if (current == null && floatingNav) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Box(Modifier.readingSlide(readingBars, top = false)) { bottomBar(selected, selectNav) } }
+        if (showNavigation && floatingNav) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Box(Modifier.readingSlide(readingBars, top = false)) { bottomBar(selected, selectNav) } }
         if (current == null && publishPicker) {
             PublishPicker(onDismiss = { publishPicker = false }) { title, type -> publishPicker = false; push("publish", title, type) }
         }
@@ -617,10 +629,15 @@ fun ContentApp(
     }
     // Do not compose the previous account's detail or modal while the clearing effect is pending.
     if (navigationOwner != currentOwner && !preserveDeviceNavigation) return
-    CompositionLocalProvider(LocalContentVideo provides onOpenVideo, LocalContentSession provides session, LocalContentLogin provides onOpenAccount, LocalTopicPreparation provides topics) {
+    CompositionLocalProvider(LocalContentVideo provides onOpenVideo, LocalContentSession provides session, LocalContentLogin provides onOpenAccount, LocalTopicPreparation provides topics, LocalFeedDrafts provides drafts) {
         Box(Modifier.fillMaxSize()) {
-            ActivePage(stack.isEmpty()) { Page(null) }
-            StackedRoutes(stack, ::back, Modifier.fillMaxSize()) { route -> Page(remember(route) { JSONObject(route) }) }
+            StackedRoutes(stack, ::back, Modifier.fillMaxSize(), basePage = {
+                val detail = LocalListDetail.current
+                val feedId = remember(detail) { detail?.let { JSONObject(it) }?.takeIf { it.text("type") == "feed" }?.text("id") }
+                CompositionLocalProvider(LocalSelectedFeed provides feedId) { Page(null) }
+            }, splitAfter = { path ->
+                JSONObject(path.first()).text("type") in setOf("feed", "product")
+            }) { route -> Page(remember(route) { JSONObject(route) }) }
             if (topicProgress || detailProgress) com.green.note.ui.ReviewLinearProgress(Modifier.fillMaxWidth().height(2.dp).align(Alignment.TopCenter))
         }
     }

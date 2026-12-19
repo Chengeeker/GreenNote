@@ -39,7 +39,7 @@ fun SettingsScreen(onBack: () -> Unit, loginLabel: String, hasCookie: Boolean, h
     onNavigate: (SettingsDestination) -> Unit, onLogout: () -> Unit, working: Boolean = false,
 ) {
     var about by remember { mutableStateOf(false) }
-    val appInfo = dev.chengeeker.appinfo.rememberAppInfo()
+    val appInfo = dev.chengeeker.appinfo.rememberAppInfo(rememberHapticClick {})
     var logout by remember { mutableStateOf(false) }
     ReviewPage("设置", onBack, topPadding = 20.dp, bottomPadding = 16.dp) {
         SectionHeading("账号")

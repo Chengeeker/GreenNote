@@ -178,8 +178,9 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
     val liquid = LocalAppPreferences.current.liquidGlassNavBar
     val systemBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val feedChromeExtent = if (post == null) 0.dp else (90 + 16 * LocalDensity.current.fontScale * if (previewText.isEmpty()) 1 else 4).dp
+    val stripSize = currentFilmstripSize(viewport)
     val thumbnailBottom = systemBottom + if (post == null) 32.dp else feedChromeExtent + 16.dp
-    val badgeBottom = if (urls.size > 1) thumbnailBottom + 78.dp else systemBottom + if (post == null) 24.dp else feedChromeExtent + 18.dp
+    val badgeBottom = if (urls.size > 1) thumbnailBottom + stripSize.height + 14.dp else systemBottom + if (post == null) 24.dp else feedChromeExtent + 18.dp
     fun save() { if (!busy && urls.isNotEmpty()) scope.launch {
         busy = true
         try { val selected = if (saveAll) urls else listOf(urls[pager.currentPage]); var completed = 0; for (url in selected) { MediaFiles.save(context, url, false, headersForUrl(url), saveDirectory); completed++ }; snackbar.showSnackbar("已保存 $completed 张原图到相册") }
@@ -371,20 +372,19 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
                 LivePhotoControl(livePlaying) { if (liveError) { liveError = false; liveRetry++ }; livePlaying = !livePlaying }
             }
             if (liveError) Text("动态照片播放失败，请重试", Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = .7f), RoundedCornerShape(12.dp)).padding(12.dp), color = Color.White)
-                if (urls.size > 1) BoxWithConstraints(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = thumbnailBottom)) {
-                    val width = maxWidth * .16f
-                    HorizontalPager(thumbnails, Modifier.fillMaxWidth().height(64.dp), pageSize = PageSize.Fixed(width), contentPadding = PaddingValues(horizontal = (maxWidth - width) / 2), beyondViewportPageCount = 4, flingBehavior = reelFling, overscrollEffect = null) { index ->
+                if (urls.size > 1) GalleryFilmstrip(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = thumbnailBottom), stripSize) { width, _, padding, stripScale ->
+                    HorizontalPager(thumbnails, Modifier.fillMaxSize(), pageSize = PageSize.Fixed(width), contentPadding = padding, beyondViewportPageCount = 4, flingBehavior = reelFling, overscrollEffect = null) { index ->
                         val url = urls[index]
                         val preview by galleryPreview(url, cacheScope, headersForUrl(url), 0, galleryImageLoader, previewPool)
                         val previewDrawable = remember(preview.drawable) { preview.drawable?.constantState?.newDrawable(context.resources)?.mutate() ?: preview.drawable }
-                        Box(Modifier.fillMaxSize().padding(horizontal = 3.dp, vertical = 2.dp).clip(RoundedCornerShape(8.dp)).border(2.dp, if (index == pager.currentPage) Color.White else Color.Transparent, RoundedCornerShape(8.dp)).clickable { if (haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); thumbnailUserScroll = false; scope.launch { thumbnails.scrollToPage(index); pager.scrollToPage(index) } }) {
-                            if (previewDrawable != null) AsyncImage(previewDrawable, "第 ${index + 1} 张图片", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)), imageLoader = galleryImageLoader, contentScale = ContentScale.Crop)
+                        Box(Modifier.fillMaxSize().padding(horizontal = 3.dp * stripScale, vertical = 2.dp * stripScale).clip(RoundedCornerShape(8.dp * stripScale)).border(2.dp * stripScale, if (index == pager.currentPage) Color.White else Color.Transparent, RoundedCornerShape(8.dp * stripScale)).clickable { if (haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); thumbnailUserScroll = false; scope.launch { thumbnails.scrollToPage(index); pager.scrollToPage(index) } }.padding(2.dp * stripScale).clip(RoundedCornerShape(6.dp * stripScale))) {
+                            if (previewDrawable != null) AsyncImage(previewDrawable, "第 ${index + 1} 张图片", modifier = Modifier.fillMaxSize(), imageLoader = galleryImageLoader, contentScale = ContentScale.Crop)
                             val badge = galleryBadge(url, feed, url in knownHdr)
                             if (badge.isNotEmpty()) {
-                                val badgeModifier = Modifier.align(Alignment.BottomEnd).padding(end = 2.dp, bottom = 2.dp)
+                                val badgeModifier = Modifier.align(Alignment.BottomEnd).padding(end = 2.dp * stripScale, bottom = 2.dp * stripScale)
                                 if (badge == "HDR") HdrBadge(badgeModifier, description = "第 ${index + 1} 张 HDR 图片", compact = true)
-                                else Text(badge, badgeModifier.background(Color.Black.copy(alpha = .75f), RoundedCornerShape(3.dp))
-                                    .padding(horizontal = 3.dp, vertical = 1.dp), color = Color.White, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+                                else Text(badge, badgeModifier.background(Color.Black.copy(alpha = .75f), RoundedCornerShape(3.dp * stripScale))
+                                    .padding(horizontal = 3.dp * stripScale, vertical = 1.dp * stripScale), color = Color.White, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
                             }
                             if (index != pager.currentPage) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = .5f)))
                         }

@@ -17,8 +17,8 @@ android {
         applicationId = "com.green.note"
         minSdk = 24
         targetSdk = 36
-        versionCode = 230
-        versionName = "2.2.1"
+        versionCode = 231
+        versionName = "2.2.2"
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {
@@ -30,7 +30,7 @@ android {
         }
     }
     buildTypes { release { signingConfig = signingConfigs.findByName("release") } }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

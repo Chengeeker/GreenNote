@@ -39,6 +39,7 @@ fun SettingsScreen(onBack: () -> Unit, loginLabel: String, hasCookie: Boolean, h
     onNavigate: (SettingsDestination) -> Unit, onLogout: () -> Unit, working: Boolean = false,
 ) {
     var about by remember { mutableStateOf(false) }
+    val appInfo = dev.chengeeker.appinfo.rememberAppInfo()
     var logout by remember { mutableStateOf(false) }
     ReviewPage("设置", onBack, topPadding = 20.dp, bottomPadding = 16.dp) {
         SectionHeading("账号")
@@ -61,7 +62,12 @@ fun SettingsScreen(onBack: () -> Unit, loginLabel: String, hasCookie: Boolean, h
             PreferenceRow("WebDAV备份", icon = "cloud_sync_outlined", onClick = { onNavigate(SettingsDestination.WEBDAV) })
         }
         Spacer(Modifier.height(32.dp)); SectionHeading("关于与支持"); Spacer(Modifier.height(12.dp))
-        SectionCard { PreferenceRow("关于 GreenNote", icon = "info_outline_rounded", onClick = { about = true }) }
+        SectionCard {
+            PreferenceRow("检查更新", icon = "system_update_alt_rounded", onClick = appInfo.check)
+            PreferenceRow("关于应用", icon = "info_outline_rounded", onClick = { about = true })
+            PreferenceRow("开放源代码许可", icon = "article_outlined", onClick = appInfo.licenses)
+            PreferenceRow("隐私政策", icon = "verified_user_outlined", onClick = appInfo.privacy)
+        }
         Spacer(Modifier.height(4.dp))
     }
     if (about) AboutDialog { about = false }

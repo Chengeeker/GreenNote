@@ -153,11 +153,11 @@ internal class ReadingScene(val layer: GraphicsLayer) {
         val screen = it.positionOnScreen()
         if (screen.isSpecified) flightHost.screenOrigin = screen
     }.drawWithContent {
-        layer.record {
-            this@drawWithContent.drawContent()
-            flightHost.flight?.invoke(this)
-        }
+        layer.record { this@drawWithContent.drawContent() }
         drawLayer(layer)
+    }.drawWithContent {
+        drawContent()
+        flightHost.flight?.invoke(this)
     }
 
     @Composable

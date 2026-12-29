@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
@@ -159,17 +160,16 @@ fun GlassBackdropHost(modifier: Modifier = Modifier, sourceKey: Any? = null, con
                     state.contentRevision
                     onDrawWithContent {
                         if (recording) {
-                            body.record {
-                                this@onDrawWithContent.drawContent()
-                                state.flightHost.flight?.invoke(this)
-                            }
+                            body.record { this@onDrawWithContent.drawContent() }
                             drawLayer(body)
                             state.request()
                         } else {
                             drawContent()
-                            state.flightHost.flight?.invoke(this)
                         }
                     }
+                }.drawWithContent {
+                    drawContent()
+                    state.flightHost.flight?.invoke(this)
                 }) { content() }
             overlay()
         }

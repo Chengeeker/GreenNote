@@ -55,6 +55,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -239,10 +242,7 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
             alpha = flight.value.coerceIn(0f, 1f)
         }.drawWithContent {
             val exclude = hostBounds.translate(-viewport.topLeft)
-            androidx.compose.ui.graphics.drawscope.clipPath(
-                androidx.compose.ui.graphics.Path().apply { addRect(exclude) },
-                androidx.compose.ui.graphics.ClipOp.Difference,
-            ) { drawRect(Color.Black) }
+            clipPath(Path().apply { addRect(exclude) }, ClipOp.Difference) { drawRect(Color.Black) }
         })
     }
     GlassBackdropHost(Modifier.fillMaxSize().graphicsLayer { alpha = if (hostedFlight) 0f else flight.value }, content = { Box(Modifier.fillMaxSize().background(Color.Black)) {

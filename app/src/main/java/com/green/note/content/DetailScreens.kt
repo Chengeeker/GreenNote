@@ -9,6 +9,7 @@ import com.green.note.ui.rememberReadingBars
 import com.green.note.ui.readingScroll
 import com.green.note.ui.readingSlide
 import com.green.note.ui.LocalAppPreferences
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.green.note.ui.tapClickable as clickable
 import androidx.compose.foundation.background

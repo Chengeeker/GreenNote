@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.green.note.media.GalleryHeroPlacement
@@ -74,12 +75,13 @@ internal fun ContentImage(api: ContentApi, url: String, description: String?, mo
     var retry by remember(normalized, cacheScope) { mutableIntStateOf(0) }
     var loadState by remember(normalized, cacheScope, retry) { mutableIntStateOf(0) }
     val page = com.green.note.ui.LocalGlassBackdrop.current
-    val hero = remember(normalized, cacheScope, page) { GalleryHeroPlacement(page) }
+    val flightHost = com.green.note.ui.LocalGalleryFlightHost.current ?: page?.flightHost
+    val hero = remember(normalized, cacheScope, page, flightHost) { GalleryHeroPlacement(page, flightHost) }
     DisposableEffect(hero) { onDispose { hero.coordinates = null } }
     val request = remember(normalized, api, cacheScope) {
         contentImageRequest(context, api, normalized, cacheScope).build()
     }
-    Box(modifier, propagateMinConstraints = true) {
+    Box(modifier.graphicsLayer { alpha = if (GalleryHeroRegistry.hiddenKey === hero.key) 0f else 1f }, propagateMinConstraints = true) {
     key(retry) { AsyncImage(model = request, contentDescription = description, modifier = Modifier.onGloballyPositioned { coordinates ->
         hero.coordinates = coordinates
         hero.drawable?.let { GalleryHeroRegistry.record(normalized, hero, it, scale, radius) }

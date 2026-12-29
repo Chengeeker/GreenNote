@@ -22,6 +22,9 @@ class GalleryHeroHeaderTest {
         assertEquals(100f, anchor.clipTo(viewport, .5f).top, 0f)
         assertTrue(anchor.clipTo(viewport, .75f).top in 10f..100f)
         assertEquals(viewport, anchor.clipTo(viewport, 1f))
+        assertEquals(visible, anchor.inWindow)
+        assertEquals(visible, anchor.hostedClipTo(viewport, 0f))
+        assertEquals(viewport, anchor.hostedClipTo(viewport, 1f))
     }
 
     @Test fun immersionUsesThePlacedBarAndRespectsAncestorClipping() {

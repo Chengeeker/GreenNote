@@ -18,4 +18,13 @@ class GalleryFlightProgressTest {
         assertEquals(galleryHeroProgress(progress, false, 1f), galleryHeroProgress(progress, true, progress), .0001f)
         assertEquals(0f, galleryHeroProgress(0f, true, progress), 0f)
     }
+
+    @Test fun chromeAlphaFadesSymmetricallyFromZeroToSixtyPercent() {
+        assertEquals(1f, galleryChromeAlpha(0f), 0f)
+        assertEquals(0.5f, galleryChromeAlpha(0.3f), 0.001f)
+        assertEquals(0f, galleryChromeAlpha(0.6f), 0f)
+        assertEquals(0f, galleryChromeAlpha(1f), 0f)
+        assertTrue(galleryChromeAlpha(0.15f) > galleryChromeAlpha(0.3f))
+        assertTrue(galleryChromeAlpha(0.3f) > galleryChromeAlpha(0.45f))
+    }
 }

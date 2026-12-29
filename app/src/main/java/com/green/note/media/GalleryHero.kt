@@ -6,12 +6,20 @@ import android.graphics.drawable.Drawable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
@@ -19,13 +27,36 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionOnScreen
+import com.green.note.ui.GalleryFlightHost
 import com.green.note.ui.GlassBackdropState
 import java.lang.ref.WeakReference
 
-data class GalleryHeroSource(val url: String, val bounds: Rect, val bitmap: Bitmap, val crop: Boolean,
-    val cornerRadiusPx: Float? = null, val visible: Rect = bounds, val obscured: Float = 0f)
+internal fun galleryChromeAlpha(scrim: Float): Float {
+    val t = (scrim / 0.6f).coerceIn(0f, 1f)
+    return 1f - t * t * (3f - 2f * t)
+}
 
-internal data class GalleryHeroAnchor(val bounds: Rect, val visible: Rect, val obscured: Float = 0f) {
+data class GalleryHeroSource internal constructor(
+    val url: String,
+    val bounds: Rect,
+    val bitmap: Bitmap,
+    val crop: Boolean,
+    val cornerRadiusPx: Float? = null,
+    val visible: Rect = bounds,
+    val obscured: Float = 0f,
+    val inWindow: Rect = visible,
+    internal val placementKey: Any? = null,
+    internal val host: GalleryFlightHost? = null,
+)
+
+internal data class GalleryHeroAnchor(
+    val bounds: Rect,
+    val visible: Rect,
+    val obscured: Float = 0f,
+    val inWindow: Rect = visible,
+) {
+    fun hostedClipTo(destination: Rect, fraction: Float): Rect = lerp(inWindow, destination, fraction)
+
     fun clipTo(destination: Rect, fraction: Float): Rect {
         val clip = lerp(visible, destination, fraction)
         if (obscured == 0f) return clip
@@ -40,10 +71,14 @@ internal fun galleryHeroAnchor(bounds: Rect, visible: Rect, header: Rect?): Gall
     if (bounds.isEmpty || visible.isEmpty) return null
     if (header == null || header.isEmpty || header.top > visible.top || header.bottom <= visible.top ||
         header.left >= visible.right || header.right <= visible.left
-    ) return GalleryHeroAnchor(bounds, visible)
+    ) return GalleryHeroAnchor(bounds, visible, inWindow = visible)
     if (header.bottom >= visible.bottom) return null
-    return GalleryHeroAnchor(bounds, Rect(visible.left, header.bottom, visible.right, visible.bottom),
-        header.bottom - visible.top)
+    return GalleryHeroAnchor(
+        bounds,
+        Rect(visible.left, header.bottom, visible.right, visible.bottom),
+        header.bottom - visible.top,
+        inWindow = visible,
+    )
 }
 
 internal fun LayoutCoordinates.galleryScreenBounds(): Rect? {
@@ -58,7 +93,7 @@ private fun LayoutCoordinates.visibleOnScreen(): Rect? {
 }
 
 // Only the source composition owns this object. The URL registry must not retain a page.
-internal class GalleryHeroPlacement(val page: GlassBackdropState?) {
+internal class GalleryHeroPlacement(val page: GlassBackdropState?, val host: GalleryFlightHost? = page?.flightHost) {
     val key = Any()
     var coordinates: LayoutCoordinates? = null
     var drawable: Drawable? = null
@@ -83,6 +118,26 @@ object GalleryHeroRegistry {
         val drawable: WeakReference<Drawable>, val crop: Boolean, val time: Long, val cornerRadiusPx: Float?)
     private val entries = linkedMapOf<Any, Entry>()
     private var pressed: Entry? = null
+    internal var hiddenKey by mutableStateOf<Any?>(null)
+        private set
+    internal var chromeAlpha by mutableFloatStateOf(1f)
+        private set
+    private var hidingOwner: Any? = null
+
+    internal fun hide(owner: Any, key: Any?, alpha: Float) {
+        hidingOwner = owner
+        hiddenKey = key
+        chromeAlpha = alpha.coerceIn(0f, 1f)
+    }
+
+    internal fun reveal(owner: Any) {
+        if (hidingOwner === owner) {
+            hidingOwner = null
+            hiddenKey = null
+            chromeAlpha = 1f
+        }
+    }
+
     @Synchronized fun record(url: String, bounds: Rect, drawable: Drawable, scale: ContentScale, cornerRadiusPx: Float? = null) {
         if (url.isEmpty() || bounds.width <= 0 || bounds.height <= 0) return
         put(url, bounds, null, drawable, scale, cornerRadiusPx)
@@ -119,13 +174,17 @@ object GalleryHeroRegistry {
             )
         }
         if (entry == null || System.currentTimeMillis() - entry.time > 300000) return null
-        val anchor = entry.bounds?.let { GalleryHeroAnchor(it, it) } ?: entry.placement?.get()?.anchor() ?: return null
+        val placement = entry.placement?.get()
+        val anchor = entry.bounds?.let { GalleryHeroAnchor(it, it, inWindow = it) } ?: placement?.anchor() ?: return null
         val drawable = entry.drawable.get() ?: return null
         val bitmap = (drawable as? BitmapDrawable)?.bitmap ?: drawableFrame(drawable) ?: return null
         if (bitmap.isRecycled) return null
-        return GalleryHeroSource(url, anchor.bounds, bitmap, entry.crop, entry.cornerRadiusPx, anchor.visible, anchor.obscured)
+        return GalleryHeroSource(
+            url, anchor.bounds, bitmap, entry.crop, entry.cornerRadiusPx, anchor.visible, anchor.obscured,
+            inWindow = anchor.inWindow, placementKey = placement?.key, host = placement?.host,
+        )
     }
-    @Synchronized fun clear() { entries.clear(); pressed = null }
+    @Synchronized fun clear() { entries.clear(); pressed = null; hidingOwner = null; hiddenKey = null; chromeAlpha = 1f }
 
     // Animated Coil drawables have no BitmapDrawable backing. Capture only the currently
     // displayed frame for a flight, bounded to 1 MP; never decode the complete animation.
@@ -152,38 +211,71 @@ internal fun galleryHeroProgress(routeProgress: Float, returning: Boolean, retur
     return FastOutSlowInEasing.transform(start) * (1f - FastOutSlowInEasing.transform(elapsed))
 }
 
+internal fun DrawScope.drawGalleryHeroFlight(
+    source: GalleryHeroSource,
+    viewport: Rect,
+    screenOrigin: Offset,
+    fraction: Float,
+    original: Bitmap? = null,
+    targetScale: Float = 1f,
+    targetOffset: Offset = Offset.Zero,
+    hosted: Boolean = false,
+) {
+    if (fraction <= 0f) return
+    val bitmap = (original ?: source.bitmap).takeUnless { it.isRecycled } ?: return
+    val width = bitmap.width.toFloat(); val height = bitmap.height.toFloat()
+    val factor = minOf(viewport.width / width, viewport.height / height) * targetScale
+    val target = Rect(
+        viewport.left - screenOrigin.x + (viewport.width - width * factor) / 2 + targetOffset.x,
+        viewport.top - screenOrigin.y + (viewport.height - height * factor) / 2 + targetOffset.y,
+        viewport.left - screenOrigin.x + (viewport.width + width * factor) / 2 + targetOffset.x,
+        viewport.top - screenOrigin.y + (viewport.height + height * factor) / 2 + targetOffset.y,
+    )
+    val sourceBounds = source.bounds.translate(-screenOrigin)
+    val sourceFit = if (source.crop) maxOf(sourceBounds.width / width, sourceBounds.height / height)
+        else minOf(sourceBounds.width / width, sourceBounds.height / height)
+    val from = Rect(
+        sourceBounds.center.x - width * sourceFit / 2, sourceBounds.center.y - height * sourceFit / 2,
+        sourceBounds.center.x + width * sourceFit / 2, sourceBounds.center.y + height * sourceFit / 2,
+    )
+    val plane = lerp(from, target, fraction)
+    val anchor = GalleryHeroAnchor(source.bounds, source.visible, source.obscured, source.inWindow)
+    val frame = lerp(sourceBounds, viewport.translate(-screenOrigin), fraction)
+    val clip = (if (hosted) anchor.hostedClipTo(viewport, fraction) else anchor.clipTo(viewport, fraction)).translate(-screenOrigin)
+    if (clip.isEmpty) return
+    val destination = android.graphics.RectF(plane.left, plane.top, plane.right, plane.bottom)
+    val clippingBounds = android.graphics.RectF(frame.left, frame.top, frame.right, frame.bottom)
+    drawIntoCanvas { canvas ->
+        val native = canvas.nativeCanvas
+        native.save()
+        native.clipRect(clip.left, clip.top, clip.right, clip.bottom)
+        val radius = (source.cornerRadiusPx ?: (8f * density)) * (1 - fraction)
+        native.clipPath(android.graphics.Path().apply { addRoundRect(clippingBounds, radius, radius, android.graphics.Path.Direction.CW) })
+        native.drawBitmap(bitmap, null, destination, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
+        native.restore()
+    }
+}
+
 /** The full bitmap plane and the clipping viewport travel independently, as in the Flutter Hero. */
 @Composable
-internal fun GalleryHeroFlight(source: GalleryHeroSource, viewport: Rect, progress: () -> Float, modifier: Modifier, original: Bitmap? = null,
-    targetScale: Float = 1f, targetOffset: Offset = Offset.Zero) {
-    val anchor = GalleryHeroAnchor(source.bounds, source.visible, source.obscured)
+internal fun GalleryHeroFlight(
+    source: GalleryHeroSource,
+    viewport: Rect,
+    progress: () -> Float,
+    modifier: Modifier,
+    original: Bitmap? = null,
+    targetScale: Float = 1f,
+    targetOffset: Offset = Offset.Zero,
+    excludeRect: Rect? = null,
+    hosted: Boolean = false,
+) {
     Canvas(modifier) {
-        val fraction = progress()
-        if (fraction <= 0f) return@Canvas
-        val bitmap = (original ?: source.bitmap).takeUnless { it.isRecycled } ?: return@Canvas
-        val width = bitmap.width.toFloat(); val height = bitmap.height.toFloat()
-        val factor = minOf(viewport.width / width, viewport.height / height) * targetScale
-        val target = Rect((viewport.width - width * factor) / 2 + targetOffset.x, (viewport.height - height * factor) / 2 + targetOffset.y, (viewport.width + width * factor) / 2 + targetOffset.x, (viewport.height + height * factor) / 2 + targetOffset.y)
-        val sourceBounds = source.bounds.translate(-viewport.topLeft)
-        val sourceFit = if (source.crop) maxOf(sourceBounds.width / width, sourceBounds.height / height)
-            else minOf(sourceBounds.width / width, sourceBounds.height / height)
-        val from = Rect(sourceBounds.center.x - width * sourceFit / 2, sourceBounds.center.y - height * sourceFit / 2,
-            sourceBounds.center.x + width * sourceFit / 2, sourceBounds.center.y + height * sourceFit / 2)
-        val plane = lerp(from, target, fraction)
-        // Keep the rounded frame and crop on the full image plane. Only mask the overlay:
-        // the original thumbnail remains in the page that the glass bar samples.
-        val frame = lerp(sourceBounds, viewport.translate(-viewport.topLeft), fraction)
-        val clip = anchor.clipTo(viewport, fraction).translate(-viewport.topLeft)
-        val destination = android.graphics.RectF(plane.left, plane.top, plane.right, plane.bottom)
-        val clippingBounds = android.graphics.RectF(frame.left, frame.top, frame.right, frame.bottom)
-        drawIntoCanvas { canvas ->
-            val native = canvas.nativeCanvas
-            native.save()
-            native.clipRect(clip.left, clip.top, clip.right, clip.bottom)
-            val radius = (source.cornerRadiusPx ?: (8f * density)) * (1 - fraction)
-            native.clipPath(android.graphics.Path().apply { addRoundRect(clippingBounds, radius, radius, android.graphics.Path.Direction.CW) })
-            native.drawBitmap(bitmap, null, destination, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG))
-            native.restore()
+        if (excludeRect != null) {
+            clipPath(Path().apply { addRect(excludeRect) }, ClipOp.Difference) {
+                drawGalleryHeroFlight(source, viewport, viewport.topLeft, progress(), original, targetScale, targetOffset, hosted = hosted)
+            }
+        } else {
+            drawGalleryHeroFlight(source, viewport, viewport.topLeft, progress(), original, targetScale, targetOffset, hosted = hosted)
         }
     }
 }

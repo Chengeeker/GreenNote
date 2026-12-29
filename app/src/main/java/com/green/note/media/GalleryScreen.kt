@@ -53,6 +53,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -192,8 +194,58 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
     fun requestSave(all: Boolean = false) { saveAll = all; if (Build.VERSION.SDK_INT < 29) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else save() }
     LaunchedEffect(pager.currentPage) { zoomed = false }
     val heroFlying = (entering || closing) && flightSource != null
+    val activeSource = flightSource
+    val hostObj = if (heroFlying && !viewport.isEmpty) activeSource?.host?.takeIf {
+        it.coordinates?.isAttached == true && it.screenOrigin.isSpecified
+    } else null
+    val hostBounds = hostObj?.boundsOnScreen()
+    val hostedFlight = hostObj != null && hostBounds != null
+    val splitOverflow = hostedFlight && (
+        hostBounds.left > viewport.left + 1f || hostBounds.right < viewport.right - 1f ||
+        hostBounds.top > viewport.top + 1f || hostBounds.bottom < viewport.bottom - 1f
+    )
+    SideEffect {
+        if (heroFlying && activeSource != null) {
+            GalleryHeroRegistry.hide(gallerySource, activeSource.placementKey, galleryChromeAlpha(flight.value))
+        } else {
+            GalleryHeroRegistry.reveal(gallerySource)
+        }
+    }
+    DisposableEffect(gallerySource) {
+        onDispose { GalleryHeroRegistry.reveal(gallerySource) }
+    }
+    DisposableEffect(hostObj, hostedFlight, activeSource, viewport, closing, returnStart, exitBitmap, flightBitmap, exitScale, exitOffset) {
+        val draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
+            val scrim = flight.value.coerceIn(0f, 1f)
+            if (scrim > 0f) drawRect(Color.Black.copy(alpha = scrim))
+            if (activeSource != null && hostObj != null) {
+                val image = if (closing) exitBitmap else flightBitmap?.takeIf { it.first == activeSource.url }?.second
+                val p = galleryHeroProgress(flight.value, closing, returnStart)
+                drawGalleryHeroFlight(
+                    activeSource, viewport, hostObj.screenOrigin, p, image,
+                    if (closing) exitScale else 1f, if (closing) exitOffset else Offset.Zero,
+                    hosted = true,
+                )
+            }
+        }
+        if (hostedFlight && hostObj != null) hostObj.flight = draw
+        onDispose {
+            if (hostObj != null && hostObj.flight === draw) hostObj.flight = null
+        }
+    }
     Box(Modifier.fillMaxSize().onGloballyPositioned { viewport = it.galleryScreenBounds() ?: it.boundsInRoot() }) {
-    GlassBackdropHost(Modifier.fillMaxSize().graphicsLayer { alpha = flight.value }, content = { Box(Modifier.fillMaxSize().background(Color.Black)) {
+    if (hostedFlight && splitOverflow) {
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            alpha = flight.value.coerceIn(0f, 1f)
+        }.drawWithContent {
+            val exclude = hostBounds.translate(-viewport.topLeft)
+            androidx.compose.ui.graphics.drawscope.clipPath(
+                androidx.compose.ui.graphics.Path().apply { addRect(exclude) },
+                androidx.compose.ui.graphics.ClipOp.Difference,
+            ) { drawRect(Color.Black) }
+        })
+    }
+    GlassBackdropHost(Modifier.fillMaxSize().graphicsLayer { alpha = if (hostedFlight) 0f else flight.value }, content = { Box(Modifier.fillMaxSize().background(Color.Black)) {
         val invalidateGlass = rememberGlassBackdropInvalidator()
         HorizontalPager(pager, Modifier.fillMaxSize().graphicsLayer { alpha = if (heroFlying) 0f else 1f }, userScrollEnabled = !zoomed && !entering && !closing, beyondViewportPageCount = 1) { page ->
             val url = urls.getOrNull(page)
@@ -420,8 +472,14 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
     } })
     if (heroFlying && !viewport.isEmpty) flightSource?.let { source ->
         val image = if (closing) exitBitmap else flightBitmap?.takeIf { it.first == source.url }?.second
-        GalleryHeroFlight(source, viewport, { galleryHeroProgress(flight.value, closing, returnStart) },
-            Modifier.fillMaxSize(), image, if (closing) exitScale else 1f, if (closing) exitOffset else Offset.Zero)
+        if (!hostedFlight) {
+            GalleryHeroFlight(source, viewport, { galleryHeroProgress(flight.value, closing, returnStart) },
+                Modifier.fillMaxSize(), image, if (closing) exitScale else 1f, if (closing) exitOffset else Offset.Zero)
+        } else if (splitOverflow) {
+            GalleryHeroFlight(source, viewport, { galleryHeroProgress(flight.value, closing, returnStart) },
+                Modifier.fillMaxSize(), image, if (closing) exitScale else 1f, if (closing) exitOffset else Offset.Zero,
+                excludeRect = hostBounds.translate(-viewport.topLeft), hosted = true)
+        }
     }
     }
     if (more && post != null) com.green.note.ui.ReviewModalBottomSheet(onDismissRequest = { more = false }) {

@@ -429,12 +429,12 @@ fun ContentApp(
             else -> ScaffoldDefaults.contentWindowInsets
         },
         snackbarHost = { com.green.note.ui.AppToastSink(snackbar) },
-        bottomBar = { if (showNavigation && !floatingNav) Box(Modifier.readingSlide(readingBars, top = false)) { bottomBar(selected, selectNav) } },
+        bottomBar = { if (showNavigation && !floatingNav) Box(Modifier.readingSlide(readingBars, top = false).graphicsLayer { alpha = com.green.note.media.GalleryHeroRegistry.chromeAlpha }) { bottomBar(selected, selectNav) } },
         topBar = {
             com.green.note.ui.ReviewToolbarIcons {
             val color = com.green.note.ui.LocalScaffoldColor.current
             val header = if (readingBars != null) headerScene.header(color, preferences.liquidGlassNavBar, preferences.translucentNavigationGlass) else Modifier.background(color)
-            if (!edgeTop) Column(Modifier.readingSlide(readingBars, top = true).galleryHeader().then(header).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)) {
+            if (!edgeTop) Column(Modifier.readingSlide(readingBars, top = true).graphicsLayer { alpha = com.green.note.media.GalleryHeroRegistry.chromeAlpha }.galleryHeader().then(header).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)) {
                 if (current == null) {
                     // Flutter's 48dp menu target expands the 38dp preferred bottom;
                     // AppBar keeps its 90dp total and constrains the toolbar to 42dp.
@@ -491,6 +491,7 @@ fun ContentApp(
         val feedTop = if (readingBars != null) padding.calculateTopPadding() else 0.dp
         val bodyPadding = if (readingBars == null) padding else PaddingValues(start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction), bottom = padding.calculateBottomPadding())
         val body = Modifier.fillMaxSize().padding(bodyPadding).consumeWindowInsets(padding).readingScroll(readingBars)
+        CompositionLocalProvider(com.green.note.ui.LocalGalleryFlightHost provides (if (readingBars != null) headerScene.flightHost else com.green.note.ui.LocalGalleryFlightHost.current)) {
         Box(if (readingBars != null) headerScene.record(body) else body) {
             val onUser: (String) -> Unit = { push("user", "个人主页", it) }
             val renderList: @Composable (String, ContentRequest, Boolean) -> Unit = { key, request, isHome ->
@@ -617,9 +618,10 @@ fun ContentApp(
                     ?: Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { com.green.note.ui.ReviewTextButton(onClick = ::back) { Text("内容已失效，返回重新打开") } }
             }
         }
+        }
     }
     }, overlay = {
-        if (showNavigation && floatingNav) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Box(Modifier.readingSlide(readingBars, top = false)) { bottomBar(selected, selectNav) } }
+        if (showNavigation && floatingNav) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Box(Modifier.readingSlide(readingBars, top = false).graphicsLayer { alpha = com.green.note.media.GalleryHeroRegistry.chromeAlpha }) { bottomBar(selected, selectNav) } }
         if (current == null && publishPicker) {
             PublishPicker(onDismiss = { publishPicker = false }) { title, type -> publishPicker = false; push("publish", title, type) }
         }

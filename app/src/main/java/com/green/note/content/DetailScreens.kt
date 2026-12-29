@@ -205,7 +205,7 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
     val headerLayer = rememberGraphicsLayer()
     val scene = remember(headerLayer) { ReadingScene(headerLayer) }
     val header: @Composable () -> Unit = {
-        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).readingSlide(readingBars, top = true).galleryHeader()
+        ContentToolbarRow(Modifier.fillMaxWidth().height(52.dp).readingSlide(readingBars, top = true).graphicsLayer { alpha = com.green.note.media.GalleryHeroRegistry.chromeAlpha }.galleryHeader()
             .then(scene.header(background, preferences.liquidGlassNavBar, preferences.translucentNavigationGlass)), verticalAlignment = Alignment.CenterVertically) {
             ContentIcon("arrow_back", "返回", onBack, Modifier.width(56.dp))
             val row = feed; val author = row?.text("uid").orEmpty(); val info = row?.optJSONObject("userInfo") ?: row
@@ -224,6 +224,7 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
         }
     }
     Box(Modifier.fillMaxSize().background(background)) {
+        CompositionLocalProvider(com.green.note.ui.LocalGalleryFlightHost provides scene.flightHost) {
         ContentList(api, replies, { replyTo = it }, onUser, onLink, onGallery, onLike, onMore,
                 scene.record(Modifier.fillMaxSize().readingScroll(readingBars)),
                 scroll = scroll, selectable = true, contentPadding = PaddingValues(top = 52.dp, bottom = 84.dp), initialBodyAnchor = initialReplyId.isNotEmpty() && (targetReply != null || targetFailure != null),
@@ -290,10 +291,11 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
                     else -> FeedRow(api, articleLead ?: row, true, onOpen, onUser, onLink, onGallery, onLike, onMore)
                 }
             }
+        }
         header()
     }
     }, overlay = {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = com.green.note.media.GalleryHeroRegistry.chromeAlpha }, contentAlignment = Alignment.BottomCenter) {
             feed?.let { row -> FeedDetailToolbar(api, row, session, onLogin, { replyTo = JSONObject() },
                 { scroll.requestScrollToItem(commentsIndex) }, xianyu = trade?.destination) }
         }

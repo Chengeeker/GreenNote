@@ -143,12 +143,20 @@ internal fun readingHeaderFrost(layer: GraphicsLayer, origin: () -> Offset, colo
 internal class ReadingScene(val layer: GraphicsLayer) {
     var origin = Offset.Zero
         private set
+    val flightHost = GalleryFlightHost()
 
-    fun record(modifier: Modifier): Modifier = modifier.onGloballyPositioned { origin = it.positionInRoot() }
-        .drawWithContent {
-            layer.record { this@drawWithContent.drawContent() }
-            drawLayer(layer)
+    fun record(modifier: Modifier): Modifier = modifier.onGloballyPositioned {
+        origin = it.positionInRoot()
+        flightHost.coordinates = it
+        val screen = it.positionOnScreen()
+        if (screen.isSpecified) flightHost.screenOrigin = screen
+    }.drawWithContent {
+        layer.record {
+            this@drawWithContent.drawContent()
+            flightHost.flight?.invoke(this)
         }
+        drawLayer(layer)
+    }
 
     @Composable
     fun header(color: Color, enabled: Boolean, translucent: Boolean): Modifier =

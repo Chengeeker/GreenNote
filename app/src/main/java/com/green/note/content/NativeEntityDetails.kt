@@ -551,7 +551,7 @@ private fun NativeProductDetail(api: ContentApi, id: String, onLink: (String) ->
     val actions = remember(raw) { productFooterActions(raw) }
     val actionHeight = maxOf(46f, 28 + 13 * androidx.compose.ui.platform.LocalDensity.current.fontScale).dp
     Column(Modifier.fillMaxSize().background(pageColor)) {
-        Row(Modifier.fillMaxWidth().background(if (compact) tabColor else headerColor).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().graphicsLayer { alpha = com.green.note.media.GalleryHeroRegistry.chromeAlpha }.background(if (compact) tabColor else headerColor).windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
             com.green.note.ui.ReviewIconButton(onClick = onBack, modifier = Modifier.width(56.dp)) { MaterialGlyph("arrow_back_rounded", contentDescription = "返回") }
             Spacer(Modifier.width(4.dp))
             if (compact) {
@@ -625,7 +625,7 @@ private fun NativeProductDetail(api: ContentApi, id: String, onLink: (String) ->
                     }
                 }
             }
-        }, overlay = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        }, overlay = { Box(Modifier.fillMaxSize().graphicsLayer { alpha = com.green.note.media.GalleryHeroRegistry.chromeAlpha }, contentAlignment = Alignment.BottomCenter) {
             val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(20.dp)
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = bottom), verticalAlignment = Alignment.CenterVertically) {
                 if (detail != null) GlassSurface(Modifier.width((18 + actions.size * 40 + if (unreleased) 7 else 0).dp).height(actionHeight),

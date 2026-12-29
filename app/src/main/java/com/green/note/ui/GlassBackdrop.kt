@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -51,8 +53,22 @@ internal class BackdropRegion {
     var bounds = Rect.Zero
     var target: GlassCaptureTarget? = null
 }
+internal class GalleryFlightHost(val backdrop: GlassBackdropState? = null) {
+    var coordinates: androidx.compose.ui.layout.LayoutCoordinates? = null
+    var screenOrigin by mutableStateOf(Offset.Unspecified)
+    var flight by mutableStateOf<(androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)?>(null)
+
+    fun boundsOnScreen(): Rect? {
+        val layout = coordinates?.takeIf { it.isAttached } ?: return null
+        val screen = layout.positionOnScreen().takeIf { it.isSpecified } ?: return null
+        return Rect(screen, androidx.compose.ui.geometry.Size(layout.size.width.toFloat(), layout.size.height.toFloat()))
+    }
+}
+internal val LocalGalleryFlightHost = staticCompositionLocalOf<GalleryFlightHost?> { null }
+
 internal class GlassBackdropState(val layer: GraphicsLayer) {
     var galleryHeader: androidx.compose.ui.layout.LayoutCoordinates? = null
+    val flightHost = GalleryFlightHost(this)
     val changed = Channel<Unit>(Channel.CONFLATED)
     val regions = mutableStateListOf<BackdropRegion>()
     var origin = Offset.Zero
@@ -126,21 +142,33 @@ fun GlassBackdropHost(modifier: Modifier = Modifier, sourceKey: Any? = null, con
             }
         }
     }
-    CompositionLocalProvider(LocalGlassBackdrop provides state) {
+    CompositionLocalProvider(LocalGlassBackdrop provides state, LocalGalleryFlightHost provides state.flightHost) {
         Box(modifier) {
             val recording = state.gpuReader || state.regions.isNotEmpty() || state.menuReaders > 0
             Box(Modifier.then(if (recording) Modifier.graphicsLayer().nestedScroll(scrollObserver) else Modifier)
-                .onGloballyPositioned { state.coordinates = it; if(state.origin!=it.positionInRoot() || state.size!=it.size) { state.origin = it.positionInRoot(); state.size = it.size; state.request() } }
+                .onGloballyPositioned {
+                    state.coordinates = it
+                    state.flightHost.coordinates = it
+                    val screen = it.positionOnScreen()
+                    if (screen.isSpecified) state.flightHost.screenOrigin = screen
+                    if(state.origin!=it.positionInRoot() || state.size!=it.size) { state.origin = it.positionInRoot(); state.size = it.size; state.request() }
+                }
                 .drawWithCache {
                     // A new tab or a child image may update its own RenderNode without repainting this host.
                     visibleSource.value
                     state.contentRevision
                     onDrawWithContent {
                         if (recording) {
-                            body.record { this@onDrawWithContent.drawContent() }
+                            body.record {
+                                this@onDrawWithContent.drawContent()
+                                state.flightHost.flight?.invoke(this)
+                            }
                             drawLayer(body)
                             state.request()
-                        } else drawContent()
+                        } else {
+                            drawContent()
+                            state.flightHost.flight?.invoke(this)
+                        }
                     }
                 }) { content() }
             overlay()

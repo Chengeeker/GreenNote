@@ -159,10 +159,18 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
     var returnStart by remember { mutableFloatStateOf(1f) }
     val flight = remember { Animatable(0f) }
     var entering by remember { mutableStateOf(true) }
+    var hostAttached by remember { mutableStateOf(true) }
+    var galleryVisible by remember { mutableStateOf(false) }
     LaunchedEffect(viewport.isEmpty) {
         if (!viewport.isEmpty && entering && !closing) {
             flight.animateTo(1f, tween(330, easing = LinearEasing))
-            entering = false
+            if (!closing) {
+                galleryVisible = true
+                entering = false
+                withFrameNanos {}
+                withFrameNanos {}
+                if (!closing) hostAttached = false
+            }
         }
     }
     fun dismiss() {
@@ -174,8 +182,20 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
         flightSource = gallerySource(url, pager.currentPage == initialIndex)
             ?.takeIf { it.visible.overlaps(viewport) }
         exitBitmap = flightBitmap?.takeIf { it.first == url }?.second
+        val targetHost = flightSource?.host?.takeIf {
+            !viewport.isEmpty && it.coordinates?.isAttached == true && it.screenOrigin.isSpecified
+        }
+        val needsPrewarm = galleryVisible && targetHost != null
+        if (targetHost != null) hostAttached = true
         scope.launch {
+            if (needsPrewarm) {
+                withFrameNanos {}
+                withFrameNanos {}
+            }
+            galleryVisible = false
             flight.animateTo(0f, tween((200 * returnStart).toInt().coerceAtLeast(1), easing = LinearEasing))
+            if (targetHost != null) withFrameNanos {}
+            hostAttached = false
             onBack()
         }
     }
@@ -196,37 +216,39 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) save() else scope.launch { snackbar.showSnackbar("未获得保存相册权限") } }
     fun requestSave(all: Boolean = false) { saveAll = all; if (Build.VERSION.SDK_INT < 29) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else save() }
     LaunchedEffect(pager.currentPage) { zoomed = false }
-    val heroFlying = (entering || closing) && flightSource != null
     val activeSource = flightSource
-    val hostObj = if (heroFlying && !viewport.isEmpty) activeSource?.host?.takeIf {
+    val heroFlying = (entering || closing) && activeSource != null
+    val hostObj = if (!viewport.isEmpty) activeSource?.host?.takeIf {
         it.coordinates?.isAttached == true && it.screenOrigin.isSpecified
     } else null
     val hostBounds = hostObj?.boundsOnScreen()
-    val hostedFlight = hostObj != null && hostBounds != null
+    val hostedFlight = hostAttached && hostObj != null && hostBounds != null
     val splitOverflow = hostedFlight && (
         hostBounds.left > viewport.left + 1f || hostBounds.right < viewport.right - 1f ||
         hostBounds.top > viewport.top + 1f || hostBounds.bottom < viewport.bottom - 1f
     )
+    val chromeAlphaProvider = remember(gallerySource) { { galleryChromeAlpha(flight.value) } }
+    val hideActiveProvider = remember(gallerySource) {
+        { !viewport.isEmpty && (entering || closing || hostAttached) && flight.value > 0f }
+    }
     SideEffect {
-        if (heroFlying && activeSource != null) {
-            GalleryHeroRegistry.hide(gallerySource, activeSource.placementKey, galleryChromeAlpha(flight.value))
-        } else {
-            GalleryHeroRegistry.reveal(gallerySource)
-        }
+        GalleryHeroRegistry.hide(gallerySource, activeSource?.placementKey, chromeAlphaProvider, hideActiveProvider)
     }
     DisposableEffect(gallerySource) {
         onDispose { GalleryHeroRegistry.reveal(gallerySource) }
     }
-    DisposableEffect(hostObj, hostedFlight, activeSource, viewport, closing, returnStart, exitBitmap, flightBitmap, exitScale, exitOffset) {
+    DisposableEffect(hostObj, hostedFlight) {
         val draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
             val scrim = flight.value.coerceIn(0f, 1f)
             if (scrim > 0f) drawRect(Color.Black.copy(alpha = scrim))
-            if (activeSource != null && hostObj != null) {
-                val image = if (closing) exitBitmap else flightBitmap?.takeIf { it.first == activeSource.url }?.second
-                val p = galleryHeroProgress(flight.value, closing, returnStart)
+            val source = flightSource
+            if (source != null && hostObj != null) {
+                val isClosing = closing
+                val image = if (isClosing) exitBitmap else flightBitmap?.takeIf { it.first == source.url }?.second
+                val p = galleryHeroProgress(flight.value, isClosing, returnStart)
                 drawGalleryHeroFlight(
-                    activeSource, viewport, hostObj.screenOrigin, p, image,
-                    if (closing) exitScale else 1f, if (closing) exitOffset else Offset.Zero,
+                    source, viewport, hostObj.screenOrigin, p, image,
+                    if (isClosing) exitScale else 1f, if (isClosing) exitOffset else Offset.Zero,
                     hosted = true,
                 )
             }
@@ -237,7 +259,7 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
         }
     }
     Box(Modifier.fillMaxSize().onGloballyPositioned { viewport = it.galleryScreenBounds() ?: it.boundsInRoot() }) {
-    if (hostedFlight && splitOverflow) {
+    if (hostedFlight && !galleryVisible && splitOverflow) {
         Box(Modifier.fillMaxSize().graphicsLayer {
             alpha = flight.value.coerceIn(0f, 1f)
         }.drawWithContent {
@@ -245,9 +267,15 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
             clipPath(Path().apply { addRect(exclude) }, ClipOp.Difference) { drawRect(Color.Black) }
         })
     }
-    GlassBackdropHost(Modifier.fillMaxSize().graphicsLayer { alpha = if (hostedFlight) 0f else flight.value }, content = { Box(Modifier.fillMaxSize().background(Color.Black)) {
+    GlassBackdropHost(Modifier.fillMaxSize().graphicsLayer {
+        alpha = when {
+            galleryVisible -> 1f
+            hostedFlight -> 0f
+            else -> flight.value.coerceIn(0f, 1f)
+        }
+    }, content = { Box(Modifier.fillMaxSize().background(Color.Black)) {
         val invalidateGlass = rememberGlassBackdropInvalidator()
-        HorizontalPager(pager, Modifier.fillMaxSize().graphicsLayer { alpha = if (heroFlying) 0f else 1f }, userScrollEnabled = !zoomed && !entering && !closing, beyondViewportPageCount = 1) { page ->
+        HorizontalPager(pager, Modifier.fillMaxSize().graphicsLayer { alpha = if (galleryVisible || !heroFlying) 1f else 0f }, userScrollEnabled = !zoomed && !entering && !closing, beyondViewportPageCount = 1) { page ->
             val url = urls.getOrNull(page)
             if (url == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("图片不可用", color = Color.White) }
             else {
@@ -470,7 +498,7 @@ fun GalleryScreen(inputUrls: List<String>, initialIndex: Int, onBack: () -> Unit
         }
         com.green.note.ui.AppToastSink(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     } })
-    if (heroFlying && !viewport.isEmpty) flightSource?.let { source ->
+    if (!galleryVisible && heroFlying && !viewport.isEmpty) activeSource?.let { source ->
         val image = if (closing) exitBitmap else flightBitmap?.takeIf { it.first == source.url }?.second
         if (!hostedFlight) {
             GalleryHeroFlight(source, viewport, { galleryHeroProgress(flight.value, closing, returnStart) },

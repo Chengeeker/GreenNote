@@ -81,7 +81,7 @@ internal fun ContentImage(api: ContentApi, url: String, description: String?, mo
     val request = remember(normalized, api, cacheScope) {
         contentImageRequest(context, api, normalized, cacheScope).build()
     }
-    Box(modifier.graphicsLayer { alpha = if (GalleryHeroRegistry.hiddenKey === hero.key) 0f else 1f }, propagateMinConstraints = true) {
+    Box(modifier.graphicsLayer { alpha = if (GalleryHeroRegistry.isHidden(hero.key)) 0f else 1f }, propagateMinConstraints = true) {
     key(retry) { AsyncImage(model = request, contentDescription = description, modifier = Modifier.onGloballyPositioned { coordinates ->
         hero.coordinates = coordinates
         hero.drawable?.let { GalleryHeroRegistry.record(normalized, hero, it, scale, radius) }

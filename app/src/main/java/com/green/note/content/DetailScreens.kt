@@ -227,7 +227,7 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
     Box(Modifier.fillMaxSize().background(background)) {
         CompositionLocalProvider(com.green.note.ui.LocalGalleryFlightHost provides scene.flightHost) {
         ContentList(api, replies, { replyTo = it }, onUser, onLink, onGallery, onLike, onMore,
-                scene.record(Modifier.fillMaxSize().readingScroll(readingBars)),
+                scene.record(Modifier.fillMaxSize().readingScroll(readingBars), com.green.note.ui.LocalGlassBackdrop.current),
                 scroll = scroll, selectable = true, contentPadding = PaddingValues(top = 52.dp, bottom = 84.dp), initialBodyAnchor = initialReplyId.isNotEmpty() && (targetReply != null || targetFailure != null),
                 bodyAnchorIndex = commentsIndex + 1,
                 lazyItemCount = commentsIndex,

@@ -147,7 +147,7 @@ internal class ReadingScene(val layer: GraphicsLayer) {
         private set
     val flightHost = GalleryFlightHost()
 
-    fun record(modifier: Modifier): Modifier = modifier.onGloballyPositioned {
+    fun record(modifier: Modifier, backdrop: GlassBackdropState? = null): Modifier = modifier.onGloballyPositioned {
         origin = it.positionInRoot()
         flightHost.coordinates = it
         val screen = it.positionOnScreen()
@@ -155,6 +155,7 @@ internal class ReadingScene(val layer: GraphicsLayer) {
     }.drawWithContent {
         layer.record { this@drawWithContent.drawContent() }
         drawLayer(layer)
+        if (flightHost.flight != null) backdrop?.request()
     }.drawWithContent {
         drawContent()
         flightHost.flight?.invoke(this)

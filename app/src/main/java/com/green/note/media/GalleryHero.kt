@@ -7,7 +7,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -120,21 +119,28 @@ object GalleryHeroRegistry {
     private var pressed: Entry? = null
     internal var hiddenKey by mutableStateOf<Any?>(null)
         private set
-    internal var chromeAlpha by mutableFloatStateOf(1f)
-        private set
+    private var hidePredicate by mutableStateOf<(() -> Boolean)?>(null)
+    private var chromeAlphaSource by mutableStateOf<(() -> Float)?>(null)
+    internal val chromeAlpha: Float
+        get() = chromeAlphaSource?.invoke()?.coerceIn(0f, 1f) ?: 1f
     private var hidingOwner: Any? = null
 
-    internal fun hide(owner: Any, key: Any?, alpha: Float) {
+    internal fun isHidden(key: Any): Boolean =
+        hiddenKey === key && (hidePredicate?.invoke() ?: true)
+
+    internal fun hide(owner: Any, key: Any?, alpha: () -> Float, active: () -> Boolean = { true }) {
         hidingOwner = owner
-        hiddenKey = key
-        chromeAlpha = alpha.coerceIn(0f, 1f)
+        if (hiddenKey !== key) hiddenKey = key
+        if (chromeAlphaSource !== alpha) chromeAlphaSource = alpha
+        if (hidePredicate !== active) hidePredicate = active
     }
 
     internal fun reveal(owner: Any) {
         if (hidingOwner === owner) {
             hidingOwner = null
             hiddenKey = null
-            chromeAlpha = 1f
+            hidePredicate = null
+            chromeAlphaSource = null
         }
     }
 
@@ -184,7 +190,7 @@ object GalleryHeroRegistry {
             inWindow = anchor.inWindow, placementKey = placement?.key, host = placement?.host,
         )
     }
-    @Synchronized fun clear() { entries.clear(); pressed = null; hidingOwner = null; hiddenKey = null; chromeAlpha = 1f }
+    @Synchronized fun clear() { entries.clear(); pressed = null; hidingOwner = null; hiddenKey = null; hidePredicate = null; chromeAlphaSource = null }
 
     // Animated Coil drawables have no BitmapDrawable backing. Capture only the currently
     // displayed frame for a flight, bounded to 1 MP; never decode the complete animation.

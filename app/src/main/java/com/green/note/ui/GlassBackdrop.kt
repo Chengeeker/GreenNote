@@ -145,8 +145,7 @@ fun GlassBackdropHost(modifier: Modifier = Modifier, sourceKey: Any? = null, con
     }
     CompositionLocalProvider(LocalGlassBackdrop provides state, LocalGalleryFlightHost provides state.flightHost) {
         Box(modifier) {
-            val recording = state.gpuReader || state.regions.isNotEmpty() || state.menuReaders > 0
-            Box(Modifier.then(if (recording) Modifier.graphicsLayer().nestedScroll(scrollObserver) else Modifier)
+            Box(Modifier.graphicsLayer().nestedScroll(scrollObserver)
                 .onGloballyPositioned {
                     state.coordinates = it
                     state.flightHost.coordinates = it
@@ -159,7 +158,7 @@ fun GlassBackdropHost(modifier: Modifier = Modifier, sourceKey: Any? = null, con
                     visibleSource.value
                     state.contentRevision
                     onDrawWithContent {
-                        if (recording) {
+                        if (state.gpuReader || state.regions.isNotEmpty() || state.menuReaders > 0) {
                             body.record { this@onDrawWithContent.drawContent() }
                             drawLayer(body)
                             state.request()

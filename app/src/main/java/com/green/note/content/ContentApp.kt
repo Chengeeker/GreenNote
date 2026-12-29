@@ -493,7 +493,7 @@ fun ContentApp(
         val bodyPadding = if (readingBars == null) padding else PaddingValues(start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction), bottom = padding.calculateBottomPadding())
         val body = Modifier.fillMaxSize().padding(bodyPadding).consumeWindowInsets(padding).readingScroll(readingBars)
         CompositionLocalProvider(com.green.note.ui.LocalGalleryFlightHost provides (if (readingBars != null) headerScene.flightHost else com.green.note.ui.LocalGalleryFlightHost.current)) {
-        Box(if (readingBars != null) headerScene.record(body) else body) {
+        Box(if (readingBars != null) headerScene.record(body, com.green.note.ui.LocalGlassBackdrop.current) else body) {
             val onUser: (String) -> Unit = { push("user", "个人主页", it) }
             val renderList: @Composable (String, ContentRequest, Boolean) -> Unit = { key, request, isHome ->
                 val sorting = sortRoutes[key]

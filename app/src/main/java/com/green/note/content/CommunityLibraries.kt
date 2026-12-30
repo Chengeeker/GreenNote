@@ -128,7 +128,7 @@ internal fun CommunityLibraryScreen(api: ContentApi, kind: String, uid: String, 
                                 state.busy -> com.green.note.ui.ReviewCircularProgress()
                                 state.error != null -> { Text(state.error.orEmpty()); com.green.note.ui.ReviewTextButton(onClick = { scope.launch { state.load(display.isEmpty()) } }) { Text("重试") } }
                                 display.isEmpty() -> Text("暂无内容")
-                                !state.more -> Text("没有更多了", color = scheme.onSurfaceVariant, fontSize = 12.sp)
+                                !state.more -> Unit
                             }
                         }
                     }

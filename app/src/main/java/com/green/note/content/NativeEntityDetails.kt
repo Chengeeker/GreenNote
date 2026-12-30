@@ -264,7 +264,7 @@ private fun NativeAppDetail(api: ContentApi, id: String, onLink: (String) -> Uni
                             } else when {
                                 list.busy -> Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { com.green.note.ui.ReviewCircularProgress() }
                                 list.error != null -> com.green.note.ui.ReviewTextButton(onClick = { scope.launch { list.load() } }) { Text("加载失败，点击重试：${list.error}") }
-                                !list.more -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { Text("已经到底了") }
+                                !list.more -> Spacer(Modifier.height(1.dp))
                                 else -> Spacer(Modifier.height(1.dp))
                             }
                         }
@@ -620,7 +620,7 @@ private fun NativeProductDetail(api: ContentApi, id: String, onLink: (String) ->
                                 }
                                 EntityRow(api, card, onOpen, { onLink("/u/$it") }, onLink, onGallery, onLike, onMore)
                             }
-                            item(key = "product-list-status") { LoadingFailure(list.busy, list.error, if (list.rows.isEmpty()) "暂无内容" else if (!list.more) "已经到底了" else "") { scope.launch { list.load(list.rows.isEmpty()) } } }
+                            item(key = "product-list-status") { LoadingFailure(list.busy, list.error, if (list.rows.isEmpty()) "暂无内容" else "") { scope.launch { list.load(list.rows.isEmpty()) } } }
                         }
                     }
                 }

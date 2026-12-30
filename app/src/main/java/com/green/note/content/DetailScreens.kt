@@ -232,7 +232,7 @@ private fun FeedDetailContent(api: ContentApi, id: String, session: ContentSessi
                 bodyAnchorIndex = commentsIndex + 1,
                 lazyItemCount = commentsIndex,
                 refreshInset = 52.dp, refreshPending = detailLoading || replies.busy, refreshFailed = failure != null,
-                refreshAction = { attempt++ }, endText = if (emptyHotPage && fallbackReplies.isNotEmpty()) "已显示原帖附带的部分评论" else "已经到底了", loadInitially = false, commentErrors = true,
+                refreshAction = { attempt++ }, endText = if (emptyHotPage && fallbackReplies.isNotEmpty()) "已显示原帖附带的部分评论" else "", loadInitially = false, commentErrors = true,
                 emptyContent = {
                     if (ordering == 1 && emptyHotPage && (loadingRecent || feed == null ||
                             (feed?.text("replynum", "replyNum")?.toIntOrNull() ?: 0) > 0)) {

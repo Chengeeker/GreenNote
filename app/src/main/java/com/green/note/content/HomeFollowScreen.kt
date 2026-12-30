@@ -183,7 +183,6 @@ private fun LocalFollowTimeline(api: ContentApi, state: LocalHomeFollowState, bo
                         com.green.note.ui.ReviewTextButton(onClick = { scope.launch { state.loadMore() } }) { Text(if (state.failed > 0) "继续加载（${state.failed} 位用户暂时不可用）" else "加载更早动态") }
                     }
                     state.failed > 0 -> FollowStatusRow("${state.failed} 位用户的动态加载失败，下拉可重试")
-                    else -> Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { Text("没有更多动态") }
                 }
             }
         }

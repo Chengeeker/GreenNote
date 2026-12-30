@@ -34,19 +34,16 @@ internal fun AppearanceTitle(title: String) {
 }
 
 @Composable
-internal fun AppearanceCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun AppearanceCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
-        color = colors.settingsCardColor(LocalScaffoldColor.current)) {
-        Column(content = content)
-    }
+    SegmentedSettingsSurface(color = colors.settingsCardColor(LocalScaffoldColor.current), outerRadius = 24.dp, modifier = modifier, content = content)
 }
 
 @Composable
-internal fun AppearanceSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun AppearanceSection(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column {
         AppearanceTitle(title)
-        AppearanceCard(content)
+        AppearanceCard(modifier = modifier, content = content)
     }
 }
 
@@ -79,13 +76,11 @@ internal fun AppearanceToggle(title: String, icon: String, value: Boolean, summa
 @Composable
 internal fun AppearanceModes(mode: Int, onMode: (Int) -> Unit, pureBlack: Boolean? = null,
     onPureBlack: (Boolean) -> Unit = {}, enabled: Boolean = true) {
-    AppearanceSection("明暗模式") {
-        Column(Modifier.selectableGroup()) {
-            listOf("跟随系统", "浅色模式", "深色模式").forEachIndexed { index, title ->
-                AppearanceRow(title, Modifier.selectable(mode == index, enabled = enabled, role = Role.RadioButton,
-                    interactionSource = null, indication = null, onClick = appearanceAction { onMode(index) }).padding(vertical = 2.dp),
-                    leading = { RadioButton(mode == index, null, Modifier.size(40.dp), enabled = enabled) })
-            }
+    AppearanceSection("明暗模式", Modifier.selectableGroup()) {
+        listOf("跟随系统", "浅色模式", "深色模式").forEachIndexed { index, title ->
+            AppearanceRow(title, Modifier.selectable(mode == index, enabled = enabled, role = Role.RadioButton,
+                interactionSource = null, indication = null, onClick = appearanceAction { onMode(index) }).padding(vertical = 2.dp),
+                leading = { RadioButton(mode == index, null, Modifier.size(40.dp), enabled = enabled) })
         }
         if (pureBlack != null) AppearanceToggle("纯黑深色模式", "contrast_rounded", pureBlack, enabled = enabled, change = onPureBlack)
     }
@@ -97,10 +92,9 @@ internal fun AppearancePalette(dynamic: Boolean, onDynamic: (Boolean) -> Unit, s
     val colors = MaterialTheme.colorScheme
     val supportsDynamic = Build.VERSION.SDK_INT >= 31
     AppearanceSection("色彩方案") {
-        Spacer(Modifier.height(8.dp))
         AppearanceToggle("动态取色", "auto_awesome_outlined", dynamic && supportsDynamic, enabled = enabled && supportsDynamic, change = onDynamic)
         if (!dynamic || !supportsDynamic) {
-            FlowRow(Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 names.forEachIndexed { index, title ->
                     val checked = selected == index
@@ -122,6 +116,5 @@ internal fun AppearancePalette(dynamic: Boolean, onDynamic: (Boolean) -> Unit, s
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
     }
 }

@@ -101,26 +101,24 @@ fun WebDavBackupScreen(settings: SettingsStore, accounts: AccountRepository, val
             }
         }
         Spacer(Modifier.height(16.dp))
-        SectionCard {
-            Column(Modifier.selectableGroup()) {
-                listOf(false to "全量安全备份", true to "全量备份").forEach { (full, label) ->
-                    val selected = includeCredentials == full
-                    val choose = rememberHapticClick { if (!selected) includeCredentials = full }
-                    Row(
-                        Modifier.fillMaxWidth().selectable(selected, enabled = enabled, role = Role.RadioButton,
-                            interactionSource = null, indication = null, onClick = choose)
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(label, style = MaterialTheme.typography.titleMedium)
-                            val note = if (full) "含登录凭据及 WebDAV 密码" else "不含登录凭据及 WebDAV 密码"
-                            Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                            if (full) Text("含明文凭据，请妥善保管", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        ReviewRadioButton(selected, onClick = null, enabled = enabled, shrinkWrap = true)
+        SectionCard(Modifier.selectableGroup()) {
+            listOf(false to "全量安全备份", true to "全量备份").forEach { (full, label) ->
+                val selected = includeCredentials == full
+                val choose = rememberHapticClick { if (!selected) includeCredentials = full }
+                Row(
+                    Modifier.fillMaxWidth().selectable(selected, enabled = enabled, role = Role.RadioButton,
+                        interactionSource = null, indication = null, onClick = choose)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(label, style = MaterialTheme.typography.titleMedium)
+                        val note = if (full) "含登录凭据及 WebDAV 密码" else "不含登录凭据及 WebDAV 密码"
+                        Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                        if (full) Text("含明文凭据，请妥善保管", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     }
+                    ReviewRadioButton(selected, onClick = null, enabled = enabled, shrinkWrap = true)
                 }
             }
         }

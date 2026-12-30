@@ -152,10 +152,9 @@ fun ReviewPage(title: String, onBack: () -> Unit, topPadding: Dp = 12.dp, conten
 }
 
 @Composable
-fun SectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun SectionCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-        .background(scheme.settingsCardColor(LocalScaffoldColor.current)), content = content)
+    SegmentedSettingsSurface(color = scheme.settingsCardColor(LocalScaffoldColor.current), outerRadius = 20.dp, modifier = modifier, content = content)
 }
 
 @Composable

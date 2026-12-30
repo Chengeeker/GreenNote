@@ -17,8 +17,8 @@ android {
         applicationId = "com.green.note"
         minSdk = 24
         targetSdk = 36
-        versionCode = 236
-        versionName = "2.2.7"
+        versionCode = 237
+        versionName = "2.2.8"
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {
